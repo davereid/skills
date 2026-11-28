@@ -174,7 +174,7 @@ Owned projects only. Each report is a private project, `security/<nid>-<name>-se
 
 ## AI disclosure
 
-drupal.org's [AI policy](https://www.drupal.org/docs/develop/issues/issue-procedures-and-etiquette/policy-on-the-use-of-ai-when-contributing-to-drupal) requires disclosing significant AI-generated text or code in issues and MRs. When a draft comment is more than a short reply, remind the user before posting that they should rewrite it in their own words, or add a disclosure naming the tool and what it produced. In HTML issue summaries and comments, put the disclosure in a paragraph under `<h3 id="ai-disclosure">Generated with the help of an LLM.</h3>`.
+drupal.org's [AI policy](https://www.drupal.org/docs/develop/issues/issue-procedures-and-etiquette/policy-on-the-use-of-ai-when-contributing-to-drupal) requires disclosing significant AI-generated text or code in issues and MRs. When a draft comment is more than a short reply, remind the user before posting that they should rewrite it in their own words, or add a disclosure naming the tool and what it produced. In HTML issue summaries and comments, put the disclosure in a paragraph under `<h3 id="ai-disclosure">AI Disclosure</h3>` that starts with "Generated with the help of an LLM."
 
 ## Token permissions
 
