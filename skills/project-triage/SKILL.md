@@ -413,7 +413,7 @@ Show one table, removable first, then needs attention, closed, open and no issue
 
 - **Remove the patch:** edit the patch definition (and delete its local file), then reinstall the dependencies (`composer install`) to check the other patches still apply. Show the change first, and leave committing to the user.
 - **Update the patch** to the issue's latest MR diff or patch, saved in the repo when the project keeps patches there, then reinstall the dependencies as above.
-- **Watch:** add the issue to the `watch` list of a profile (see "Profile"), so `--mine --issues` shows it. Prefer the profile in the upstream project's own checkout, if the user has one: ask for its path, since the skill never searches other directories. Otherwise use this repo's `.claude/project-triage.md`. Mark it with a `# patched by <project>` comment, so it can be unwatched once no project patches it.
+- **Watch:** add the issue to the `watch` list of a profile (see "Profile"), so `--mine --issues` shows it. Add it to this repo's `.claude/project-triage.md`, and also to the profile in the upstream project's own checkout if the user has one (ask for its path, since the skill never searches other directories), so that checkout shows which projects patch the issue. Mark both with a `# patched by <project>` comment, so it can be unwatched once no project patches it.
 - **Review upstream** or **Comment upstream**, as in "Check upstream", e.g. to say the patch works for this project, with the versions.
 - **File upstream** for a patch with no issue, as in "Check upstream".
 - **Skip.**
