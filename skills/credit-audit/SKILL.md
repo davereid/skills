@@ -12,7 +12,7 @@ Arguments: the user's drupal.org username, the projects (machine names, e.g. `he
 ## Rules
 
 - **Read only.** Only maintainers and collaborators can edit a contribution record, and only in the browser, so the user sets credit and finalizes records themselves. Don't post comments or change issues.
-- **Only fixed work counts.** An issue needs credit when it was fixed: a `state::fixed` label, or a merged merge request. Issues closed as won't fix, outdated or duplicate don't.
+- **Only fixed work counts.** An issue needs credit when it was fixed: a `state::fixed` label, or a merged merge request. Issues closed as won't fix, outdated or duplicate (any `why::` label) don't, even when the issue they duplicate has a merged merge request: the scan skips them.
 
 ## 1. Run the scan
 

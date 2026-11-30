@@ -6,9 +6,10 @@ Usage:
 
 Lists work items closed or updated in the last N days (default 14) in each
 project, keeps those that were fixed (a state::fixed label or a merged merge
-request), and reports the ones whose contribution record is missing, still a
-draft, or doesn't credit the user, with the user's part in each: merge
-requests written or merged, commits and comments.
+request, and no why:: close reason such as why::duplicate), and reports the
+ones whose contribution record is missing, still a draft, or doesn't credit
+the user, with the user's part in each: merge requests written or merged,
+commits and comments.
 
 Projects are drupal.org machine names (e.g. helper). With --checkouts, every
 Git checkout directly under DIR whose origin is a drupal.org project is added.
@@ -130,6 +131,10 @@ def main():
                 iid = issue['iid']
                 # Release plans link every MR in the release, but get no credit.
                 if issue['title'].startswith('Plan for '):
+                    continue
+                # why:: labels (duplicate, outdated, wontFix, ...) mean closed
+                # without a fix, even when a related MR was merged elsewhere.
+                if any(label.startswith('why::') for label in issue['labels']):
                     continue
                 mrs = glab(f'projects/project%2F{project}/issues/{iid}/related_merge_requests')
                 merged = [m['iid'] for m in mrs if m.get('state') == 'merged']
