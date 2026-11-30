@@ -138,7 +138,7 @@ Show, in this order:
 2. **What changed:** plain-language summary, commits one per line, files with +/- counts. Flag when all new commits are base merges.
 3. **How it affects the PR:** does it change behavior, scope or purpose; does it touch what the user originally reviewed; or is it only tests, docs, formatting or a base merge.
 4. **Your earlier review:** for changes requested and commented, list the user's earlier points (review body and inline comments) and say for each whether the new commits address it, partly address it, or not. Note author replies and thread resolutions. For each of the user's inline threads, read whether it's outdated (its lines changed) or resolved (the reference's "Unresolved review threads"): an outdated thread is a lead, not proof, so read the new code before calling it addressed. When the user approves or keeps requesting changes, offer to resolve the user's own threads you found addressed, listed first.
-5. **Tests:** whether the new commits keep the PR's fix or feature covered (see "Test coverage" in step 8). Check the new commits against "Conventions" (step 8); if the PR discloses AI use, review them as "AI-assisted PRs" says.
+5. **Tests:** whether the new commits keep the PR's fix or feature covered (see "Test coverage" in step 8). Review the new commits' code as fully as a B PR's, not only against the earlier points: check it against "Simpler or existing code", "Sniff test" and "Conventions" (step 8), including how the same file already does the same thing (e.g. a helper its other update hooks use). If the PR discloses AI use, review them as "AI-assisted PRs" says.
 6. **Linked issue** and **target branch:** see "Linked issue" and "Target branch and backports" in step 8.
 7. **Worth a closer look:** anything risky or surprising, new review comments from others, CI state (see "Pending workflow runs" in step 8), other reviewers' open change requests.
 
@@ -265,7 +265,7 @@ Check every reviewed PR's code against two sources, and report what doesn't foll
 How they combine depends on ownership:
 
 - **Owned repo:** both apply. The user sets the project's direction, so their global rules can be raised like project rules, though still worded as their preference when the repo doesn't write them down.
-- **Not owned:** the project's conventions come first. Raise a global rule only where the project has no convention of its own on that point, as a non-blocking suggestion, and drop it where it conflicts with what the project does.
+- **Not owned:** the project's conventions come first. Raise a global rule only where the project has no convention of its own on that point, as a non-blocking suggestion worded as the user's preference, and drop it where it conflicts with what the project does. Don't leave a global rule out just because the project doesn't write it down: that's what the suggestion is for.
 
 #### Target branch and backports
 
