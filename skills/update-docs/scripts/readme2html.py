@@ -24,8 +24,9 @@ Any other section goes under Features as a subsection. Override a section
 with --section="<heading>=<features|post-installation|additional-requirements|
 recommended-libraries|similar-projects|community-documentation|end|omit>".
 
-Leaves out the title and the "For a full description of the module" link to
-the project page. HTML comments in the README are left out. Headings inside a
+Leaves out the title, the "For a full description of the module" link to
+the project page, and sentences and list items that link to the issue queue,
+which the project page's sidebar links. HTML comments in the README are left out. Headings inside a
 section (###) become subsections (h4). Every heading gets an ID, like the
 template's (module-project--<heading>), and in-page links go to them; links
 to sections that are left out become plain text.
@@ -110,6 +111,8 @@ def inline(t):
     return re.sub(r'\x00(\d+)\x00', lambda m: codes[int(m.group(1))], t)
 
 item = re.compile(r'(- |\d+\. )')
+# A Markdown link to a project's issue queue on drupal.org.
+ISSUES = re.compile(r'\]\(https://www\.drupal\.org/project/issues/[^)]*\)')
 
 def render(lines):
     """Renders Markdown lines, without ## headings, to HTML lines."""
@@ -147,8 +150,9 @@ def render(lines):
             i += 1; continue
         m = item.match(l)
         if m:
-            # The output is the project page, so leave out the link to it.
-            if l.startswith('- For a full description of the module'):
+            # The output is the project page, so leave out the link to it, and
+            # to the issue queue, which the page's sidebar links.
+            if l.startswith('- For a full description of the module') or ISSUES.search(l):
                 i += 1; continue
             tag = 'ul' if m.group(1) == '- ' else 'ol'
             if in_list != tag:
@@ -160,7 +164,11 @@ def render(lines):
                 i += 1; continue
             close_list(); i += 1; continue
         close_list()
-        out.append('<p>' + inline(l) + '</p>')
+        # Leave out sentences that link to the issue queue, which the project
+        # page's sidebar links.
+        l = ' '.join(s for s in re.split(r'(?<=[.!?])\s+', l) if not ISSUES.search(s))
+        if l:
+            out.append('<p>' + inline(l) + '</p>')
         i += 1
     close_list()
     return out

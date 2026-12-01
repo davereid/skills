@@ -7,6 +7,8 @@ README = """# Example
 
 Example adds *one* thing, and **another**, like `a*b*c` and _this_.
 
+Submit bug reports in the [issue queue](https://www.drupal.org/project/issues/example). The [docs](docs/setup.md) have more.
+
 
 ## Table of contents
 
@@ -69,6 +71,7 @@ def order(*parts):
 
 assert 'Example adds <em>one</em> thing, and <strong>another</strong>, like <code>a*b*c</code> and <em>this</em>.' in out, out
 assert 'owner/* and other/*' in out, out
+assert 'issue queue' not in out and '<p>The <a href="https://docs.example.com/x/setup/">docs</a> have more.</p>' in out, out
 assert '<h3 id="module-project--features">Features</h3>' in out
 assert '<h4 id="module-project--formatters">Formatters</h4>' in out and '<h4 id="module-project--link">Link</h4>' in out, out
 assert '## not a heading' in out
