@@ -24,7 +24,9 @@ Use it whenever the docs may be out of date: when a change adds or changes a fea
    ```
    python3 <this skill's directory>/scripts/readme2html.py --base=https://git.drupalcode.org/project/<name>/-/blob/<default branch>/ [--docs=https://project.pages.drupalcode.org/<name>/] README.md > README.html
    ```
-   `--base` turns the README's relative links, such as `LICENSE`, into full URLs that work on drupal.org. Add `--docs` when the project publishes its docs with MkDocs (the `setup-docs` skill sets it up): links to `docs/<page>.md` then go to the page on the docs site. Get the default branch from `git ls-remote --symref origin HEAD`. If `README.html` is tracked by git, ask before writing it: it's meant to be an untracked working file.
+   `--base` turns the README's relative links, such as `LICENSE`, into full URLs that work on drupal.org. Add `--docs` when the project publishes its docs with MkDocs (the `setup-docs` skill sets it up): links to `docs/<page>.md` then go to the page on the docs site. Get the default branch from `git ls-remote --symref origin HEAD`, or ask when the project has no remote yet. If `README.html` is tracked by git, ask before writing it: it's meant to be an untracked working file.
+
+   The script arranges the README's sections in drupal.org's project page template (see "README.html"). Check where it put each `##` section, and move the ones it guessed wrong with `--section="<heading>=<section>"`: a section headed "Configuring the server" belongs in `post-installation`, not as a feature. Run `scripts/test_readme2html.py` after changing the script.
 
    If it's untracked and not ignored (`git check-ignore -q README.html` fails), offer to ignore it so it isn't committed by accident: by default in `.git/info/exclude`, which only affects this checkout, or in the project's `.gitignore` if it has one and other maintainers use this skill too.
 6. Regenerating removes the summary, so before step 5, keep the existing `<!-- Summary: … -->` comment from `README.html`. Then write the summary (you've read the README and the change), starting from the old one and changing only what the README's changes affect, and add it as the first lines of `README.html`:
@@ -65,4 +67,8 @@ The README, and the project page made from it, is for site builders: what the mo
 
 ## README.html
 
-`readme2html.py` leaves out the title, the table of contents and that project page link, and turns in-page links into plain text, since project page headings have no IDs.
+`README.html` follows drupal.org's project page template: the introduction, then "Features", "Post-Installation", "Additional Requirements", "Recommended modules/libraries", "Similar projects" and "Community Documentation", as `<h3>` headings with the template's IDs (e.g. `module-project--features`), then anything else, such as Troubleshooting. Sections with nothing to say are left out. `readme2html.py` matches the README's sections by their headings (its `--help` lists them), and puts any other section under "Features" as an `<h4>` subsection.
+
+It also leaves out the title, the table of contents, Maintainers (the project page lists them), an Installation section that only links to the standard steps (the project page shows how to install), and that project page link. In-page links become plain text, since the project page's headings don't match the README's.
+
+The introduction's first 200 characters show when browsing projects, unless the project's summary field is set, so the summary (step 6) goes in that field.
