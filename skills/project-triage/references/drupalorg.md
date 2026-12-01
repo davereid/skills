@@ -95,7 +95,7 @@ Searching needs no login or extra tools: the `curl` commands below read public p
 
 ## Release plan
 
-A release is a milestone: find it and its items with `gitlab.md`'s "Release plan" commands. The API refuses to create milestones (or labels), so give the user `https://git.drupalcode.org/project/<name>/-/milestones/new` with the title and the description to paste, such as the release's goal. Adding issues and MRs to a milestone works through the API (`PUT` the issue or MR with `milestone_id`, the milestone's `id`, not its `iid`).
+A release is a milestone: find it and its items with `gitlab.md`'s "Release plan" commands. Create a milestone through the API with `glab api --hostname git.drupalcode.org -X POST "projects/project%2F<name>/milestones" -f title=<version> -f description=<goal>`, and edit one with `-X PUT ".../milestones/<id>"`. Both need Maintainer access, and these calls were refused until 2026-11-30. Creating labels is still refused (the API redirects to `drupal.org/git-error`): give the user `https://git.drupalcode.org/project/<name>/-/labels/new` instead. Add issues and MRs to a milestone by sending a `PUT` for the issue or MR with `milestone_id`. That's the milestone's `id`, not its `iid`.
 
 Projects without a milestone for the release may have a plan issue instead, titled `Plan for <Project> <version>` (category Task, version the release's branch), whose description has a `## Remaining tasks` task list with one item per MR or issue: `- [ ] !<iid> #<nid> <title>`, or `- [ ] #<nid> <title>` for an issue with no MR yet. Each listed issue is also linked to the plan as a related item.
 
