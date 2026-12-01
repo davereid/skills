@@ -47,6 +47,7 @@ Look for code that does by hand what core provides:
 - Constraint violations reported on the field list rather than the property they're about (`atPath()`).
 - `#cache` or a `#lazy_builder` inside an `#attached['html_head']` item: core renders those items in isolation after the page's cacheability is final, so the cache metadata is lost and the lazy builder is never replaced. Put the cacheability on the render array that carries the attachment.
 - Code for another module's routes, such as a route-name case, that was only tested with a hand-built `RouteMatch`: inbound path processors can rewrite paths before routing, so check which route the real router matches for the URL, with that module installed.
+- A plugin class that replaces another module's plugin through an info alter hook, such as `hook_field_widget_info_alter()`, and adds third-party settings or other dependencies on its own module in code: every display or other config saved with the plugin then depends on that module, and uninstalling it deletes the config, not just its part. An element alter, such as `hook_field_widget_single_element_form_alter()`, or a separate plugin site builders choose avoids that, and also avoids the conflict when two modules replace the same plugin class.
 
 These are conventions most Drupal projects share. Where the project's own code or docs do it differently, the project wins (see "Conventions" in step 8).
 
