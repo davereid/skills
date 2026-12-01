@@ -117,8 +117,9 @@ def inline(t):
     return re.sub(r'\x00(\d+)\x00', lambda m: codes[int(m.group(1))], t)
 
 item = re.compile(r'(- |\d+\. )')
-# A Markdown link to a project's issue queue on drupal.org.
-ISSUES = re.compile(r'\]\(https://www\.drupal\.org/project/issues/[^)]*\)')
+# A Markdown link to a project's issue queue: drupal.org's, or GitLab's issues
+# or work items for projects that moved to them.
+ISSUES = re.compile(r'\]\(https://(www\.drupal\.org/project/issues/|git\.drupalcode\.org/project/[^/)]+/-/(issues|work_items))[^)]*\)')
 
 def render(lines):
     """Renders Markdown lines, without ## headings, to HTML lines."""
