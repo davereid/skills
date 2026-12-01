@@ -5,7 +5,8 @@
 #   recover.sh repos     <dir> [<dir>...]  Git repositories under each <dir>, with their root commit and remotes.
 #   recover.sh inventory <source>          Branches, stashes and uncommitted files in one repository.
 #   recover.sh import    <source> <target> <name>   Fetches the source's branches and stashes into <target>.
-#   recover.sh triage    <target> <name> [<base>]   Sorts one source's imported branches and stashes against <base>.
+#   recover.sh triage    <target> <name> [<base>]   Sorts one source's imported branches and stashes against <base>,
+#                                                   with how many of each one's added lines <base> already has.
 #   recover.sh file-in   <file> <target>   Whether a file's exact content is anywhere in <target>'s history.
 #
 # <name> identifies the source (e.g. "md-cms-backup"), so several sources of
@@ -102,13 +103,37 @@ merge_status() {
   fi
 }
 
+# How many of a change's distinctive added lines are already somewhere in the
+# base, as "found/total": a high share means the work was probably ported, with
+# changes, under other commits. "-" when the change adds no such lines.
+fingerprint() {
+  local target=$1 base=$2 from=$3 to=$4 patterns total found
+  patterns=$(mktemp)
+  # Added lines, trimmed, of 20 characters or more (shorter ones, such as "}"
+  # or "return;", are everywhere). Lock files and minified assets are left out.
+  git -C "$target" diff --no-color --no-ext-diff -U0 "$from" "$to" -- . \
+      ':(exclude)*.lock' ':(exclude)*-lock.json' ':(exclude)*.min.*' ':(exclude)*.map' \
+    | awk '/^\+/ && !/^\+\+\+ / { sub(/^\+[ \t]*/, ""); sub(/[ \t\r]+$/, ""); if (length($0) >= 20) print }' \
+    | sort -u > "$patterns"
+  total=$(wc -l < "$patterns" | tr -d ' ')
+  if [ "$total" -eq 0 ]; then
+    found=-
+  else
+    # -o prints each match, which is the whole pattern with -F.
+    found=$(git -C "$target" grep -h -o -F -f "$patterns" "$base" -- 2>/dev/null | sort -u | grep -cxFf "$patterns" || true)
+    found="${found}/${total}"
+  fi
+  rm -f "$patterns"
+  echo "$found"
+}
+
 cmd_triage() {
-  local target=$1 name=$2 base=${3:-} remote ref branch unique where status
+  local target=$1 name=$2 base=${3:-} remote ref branch unique where status mb
   check_name "$name"
   remote="recover-${name}"
   git -C "$target" remote get-url "$remote" >/dev/null 2>&1 || die "Nothing imported as $name in $target"
   [ -n "$base" ] || base=$(git -C "$target" symbolic-ref --short refs/remotes/origin/HEAD)
-  echo "## Branches (name, status vs $base, commits not on any other branch, where the tip already is)"
+  echo "## Branches (name, status vs $base, added lines already in $base, commits not on any other branch, where the tip already is)"
   git -C "$target" for-each-ref --format='%(refname)' "refs/remotes/${remote}" | while read -r ref; do
     branch=${ref#"refs/remotes/${remote}/"}
     [ "$branch" = HEAD ] && continue
@@ -120,13 +145,14 @@ cmd_triage() {
     unique=$(git -C "$target" rev-list --count "$ref" --not $(git -C "$target" for-each-ref --format='%(refname)' refs/heads refs/remotes | awk '!/^refs\/remotes\/recover-/'))
     # Other imported sources do show here, e.g. the same branch in two backups.
     where=$(git -C "$target" for-each-ref --contains "$ref" --format='%(refname:short)' refs/heads refs/remotes | awk -v own="${remote}/" 'index($0, own) != 1 && n++ < 3' | tr '\n' ' ')
-    status=$(merge_status "$target" "$base" "$ref" "$(git -C "$target" merge-base "$base" "$ref")")
-    printf '%s\t%s\t%s\t%s\n' "$branch" "$status" "$unique" "$where"
+    mb=$(git -C "$target" merge-base "$base" "$ref")
+    status=$(merge_status "$target" "$base" "$ref" "$mb")
+    printf '%s\t%s\t%s\t%s\t%s\n' "$branch" "$status" "$(fingerprint "$target" "$base" "$mb" "$ref")" "$unique" "$where"
   done
   echo
-  echo "## Stashes (ref, status vs $base, message)"
+  echo "## Stashes (ref, status vs $base, added lines already in $base, message)"
   git -C "$target" for-each-ref --format='%(refname)	%(subject)' "refs/recover-stash/${name}" | sort -t/ -k4 -n | while IFS=$'\t' read -r ref msg; do
-    printf '%s\t%s\t%s\n' "${ref#refs/}" "$(merge_status "$target" "$base" "$ref" "${ref}^1")" "$msg"
+    printf '%s\t%s\t%s\t%s\n' "${ref#refs/}" "$(merge_status "$target" "$base" "$ref" "${ref}^1")" "$(fingerprint "$target" "$base" "${ref}^1" "$ref")" "$msg"
   done
 }
 
@@ -143,5 +169,5 @@ case "${1:-}" in
   import) [ $# -eq 4 ] || die "Usage: $0 import <source> <target> <name>"; cmd_import "$2" "$3" "$4" ;;
   triage) [ $# -ge 3 ] || die "Usage: $0 triage <target> <name> [<base>]"; cmd_triage "$2" "$3" "${4:-}" ;;
   file-in) [ $# -eq 3 ] || die "Usage: $0 file-in <file> <target>"; cmd_file_in "$2" "$3" ;;
-  *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

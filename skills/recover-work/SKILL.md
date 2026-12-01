@@ -33,7 +33,7 @@ Arguments: the directory to search (e.g. `/Volumes/Backup/code/site`), and optio
 
 ## 3. Import and sort branches and stashes
 
-If the source's summary file (step 5) already exists, read it first: keep the items already decided or transferred, with their links, and only ask about new ones. Triage can't tell that work was ported with changes, so without the file it offers finished items again.
+If the source's summary file (step 5) already exists, read it first: keep the items already decided or transferred, with their links, and only ask about new ones. Triage only hints at work that was ported with changes (see its fingerprint below), so without the file it can offer finished items again.
 
 `recover.sh import <source repo> <checkout> <name>` fetches the source's branches as `recover-<name>/*` (a remote that can't push) and its stashes as `refs/recover-stash/<name>/<n>`, numbered as in `git stash list`. Use the summary file's name for `<name>` (e.g. `md-cms-backup`), so the same project from several sources, such as a contrib module cloned in several sites, can sit in one checkout side by side. The script refuses a name already used for a different source. Everything after this works in the current checkout, and the source isn't needed again.
 
@@ -43,11 +43,12 @@ If the source's summary file (step 5) already exists, read it first: keep the it
 - **APPLIES:** it would merge cleanly.
 - **CONFLICT:** it needs porting by hand.
 
-For branches it also counts commits that aren't on any of the checkout's own branches and remotes, and shows where the tip already is.
+For each one it also gives a fingerprint: how many of the change's distinctive added lines (trimmed, 20 characters or more, leaving out lock files and minified assets) are already somewhere in the base, as `found/total`, or `-` when it adds none. A high share means the work was probably ported with changes, under other commits. For branches it also counts commits that aren't on any of the checkout's own branches and remotes, and shows where the tip already is.
 
 Then sort each one:
 
 - **Nothing to transfer:** NOOP; the tip is on another branch or remote; or a merged PR or MR from a branch of that name has the same commits (squash merges and rebases don't show up in the count). Check with the host's CLI (`gh pr list --head <branch> --state all`, `glab mr list --source-branch <branch> --all`).
+- **Probably already ported:** most of its added lines are in the base. Compare its diff with the base's code before sorting it as nothing to transfer: the lines it doesn't share may be a fix the port left out.
 - **Probably obsolete:** the code it changes has since been removed or rewritten, or a later branch or stash supersedes it. Say what shows that.
 - **To decide:** everything else. Read each stash's diff (`git stash show -p refs/recover-stash/<name>/<n>`, or `git diff <stash>^1 <stash>`, which includes the index) and summarize it in a sentence. Group stashes that are copies of the same change. Note when one stash mixes unrelated changes: they become separate branches.
 ## 4. Uncommitted and untracked files

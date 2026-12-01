@@ -40,7 +40,7 @@ The first argument is the directory to search, and the second (optional) is wher
 | `recover.sh repos <dir>...` | Lists the Git repositories under each directory, with their root commit and remotes |
 | `recover.sh inventory <source>` | Lists a repository's branches, stashes, modified and untracked files |
 | `recover.sh import <source> <checkout> <name>` | Copies the source's branches and stashes into the checkout, kept apart from other sources under `<name>` |
-| `recover.sh triage <checkout> <name> [<base>]` | Sorts one source's copied branches and stashes: already in the base, applies, or conflicts |
+| `recover.sh triage <checkout> <name> [<base>]` | Sorts one source's copied branches and stashes: already in the base, applies, or conflicts, and how many of each one's added lines the base already has |
 | `recover.sh file-in <file> <checkout>` | Shows whether a file's exact content is in the checkout's history |
 
 
@@ -48,3 +48,4 @@ The first argument is the directory to search, and the second (optional) is wher
 
 - It can't tell from Git alone whether a squash-merged or rebased branch is done: it checks the host for merged PRs and MRs from a branch of the same name.
 - Stashes are compared by their full content against their original base. A stash that conflicts may still be partly useful.
+- Work ported with changes is only flagged, by the share of its added lines found in the base. Lines that were reformatted or renamed in the port don't match, and common lines can match by chance, so the skill reads the diff before deciding.
