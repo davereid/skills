@@ -57,6 +57,19 @@ Owner patterns like owner/* and other/* work.
 The [developer documentation](https://docs.example.com/x) has more.
 
 
+## Resources
+
+- [Issue queue](https://www.drupal.org/project/issues/example)
+- [Documentation](https://docs.example.com/x/):
+  - [Setup](docs/setup.md)
+- [Demo video](https://video.example.com/)
+
+
+## FAQ
+
+<!-- Nothing yet. -->
+
+
 ## Maintainers
 
 - Someone
@@ -90,7 +103,8 @@ assert ('Go to <a href="#module-project--formatters">the settings</a> and '
         'then see <a href="https://docs.example.com/x/setup/">the docs</a>.') in out, out
 assert '<h4 id="module-project--setting-up-the-server">Setting up the server</h4>' in out
 assert '<h4>Configuration</h4>' not in out
-assert 'ocumentation' not in out, out
+assert 'ocumentation' not in out and 'Setup' not in out and 'FAQ' not in out, out
+assert '<h3 id="module-project--resources">Resources</h3>\n<ul>\n  <li><a href="https://video.example.com/">Demo video</a></li>\n</ul>' in out, out
 assert ('docs</a>.\n  <ul>\n    <li>On one host.</li>\n    <li>On another.</li>\n  </ul></li>\n'
         '  <li>Save.</li>\n</ol>') in out, out
 order('Example adds', '<h3 id="module-project--features"', '<h3 id="module-project--post-installation"', 'Go to <a',

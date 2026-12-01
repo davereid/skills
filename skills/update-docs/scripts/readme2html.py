@@ -15,7 +15,7 @@ their headings:
   Similar projects (or modules)             similar-projects
   Documentation                             leave out (the sidebar's "View
                                             documentation" link has it)
-  Troubleshooting, FAQ                      end (kept as their own section)
+  Troubleshooting, FAQ, Resources           end (kept as their own section)
   Table of contents, Maintainers            leave out
   Installation                              leave out if it only links to the
                                             standard steps, else
@@ -27,7 +27,9 @@ recommended-libraries|similar-projects|community-documentation|end|omit>".
 
 Leaves out the title, the "For a full description of the module" link to
 the project page, and sentences and list items that link to the issue queue,
-which the project page's sidebar links. HTML comments in the README are left
+which the project page's sidebar links. In a Resources section, it also leaves
+out the list items that link to the docs site (with --docs), and their
+sub-items. Sections left empty are left out. HTML comments in the README are left
 out. Headings inside a section (###) become subsections (h4). Every heading gets an ID, like the
 template's (module-project--<heading>), and in-page links go to them; links
 to sections that are left out become plain text.
@@ -66,7 +68,7 @@ NAMES = [
     (r'similar (projects|modules)', 'similar-projects'),
     (r'(developer )?documentation', 'omit'),
     (r'community documentation', 'community-documentation'),
-    (r'troubleshooting.*|faq|frequently asked questions', 'end'),
+    (r'troubleshooting.*|faq|frequently asked questions|resources', 'end'),
     (r'table of contents|maintainers', 'omit'),
 ]
 
@@ -240,6 +242,24 @@ for l in open(args[0]).read().split('\n'):
 
 parts = {key: [] for key in KEYS}
 template_ids = {key: id_ for key, _, id_ in TEMPLATE}
+def sidebar_link(l):
+    """Whether a line links to the issue queue or docs site the sidebar links."""
+    return ISSUES.search(l) or (docs and re.search(r'\]\((' + re.escape(docs) + r'|docs/)', l))
+
+for n, (title, body) in enumerate(sections):
+    if title.lower() == 'resources':
+        # Leave out the items the project page's sidebar links, with their
+        # indented sub-items.
+        kept, skip = [], False
+        for l in body:
+            if item.match(l):
+                skip = bool(sidebar_link(l))
+            elif not l.startswith(' ') or not l.strip():
+                skip = False
+            if not skip:
+                kept.append(l)
+        sections[n] = (title, kept)
+
 for title, body in sections:
     key, keep_title = place(title, body)
     if key == 'omit':
@@ -265,15 +285,18 @@ out = render(intro)
 for key, label, id_ in TEMPLATE:
     html_lines = []
     for title, body in parts[key]:
-        if title:
+        rendered = render(body)
+        if title and rendered:
             html_lines.append(heading('h4', title))
-        html_lines += render(body)
+        html_lines += rendered
     if html_lines:
         out.append(f'\n<h3 id="{id_}">{label}</h3>')
         out += html_lines
 for title, body in parts['end']:
-    out.append(heading('h3', title))
-    out += render(body)
+    html_lines = render(body)
+    if html_lines:
+        out.append(heading('h3', title))
+        out += html_lines
 print('\n'.join(out).strip())
 if relative:
     print('Relative links left as they are, which break on drupal.org; pass --base: '
