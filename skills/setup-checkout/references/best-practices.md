@@ -50,6 +50,18 @@ What `setup-checkout` compares a project against. Each item says what to check a
 - **API modules document their API.** If the project has a PHP API other modules use (services, traits, base classes), ask whether to generate API docs from its docblocks into the docs site, with `setup-docs`'s API docs step.
 
 
+## Project Browser logo
+
+- **The project has a logo.** drupal.org shows `logo.png` from the root of the default branch in Project Browser, as the project's avatar on git.drupalcode.org and on its project page, within about an hour of the merge, following drupal.org's [logo guidelines](https://www.drupal.org/docs/extending-drupal/contributed-modules/contributed-module-documentation/project-browser/module-maintainers-how-to-update-projects-to-be-compatible-with-project-browser#s-logo). Check with `git ls-tree origin/<default branch> logo.png`. If it's missing, search the project's issues and merge requests, open and closed, for "logo": `curl -sS -G "https://git.drupalcode.org/api/v4/projects/project%2F<name>/issues" --data-urlencode state=all --data-urlencode search=logo`, and the same for `merge_requests`. Projects still on drupal.org's issue queue return `[]` for issues: search `https://www.drupal.org/project/issues/<name>?text=logo&status=All` there. If one is open, link it instead. Otherwise offer to design one, and only start once the user agrees:
+  1. Sketch two or three ideas in words: a simple symbol for what the project does, such as a megaphone for announcements. Let the user pick one.
+  2. Write it as an SVG, `viewBox="0 0 512 512"`, filling the square: no rounded corners, since drupal.org rounds them, and no project name or other text. Use flat shapes and a few colors that stay readable at small sizes. Don't copy another project's logo, a trademark, or a specific artist's style.
+  3. Save the SVG as `logo_svg.txt` at the repository root, which drupal.org asks for with vector logos so they're easy to change later.
+  4. Render it to a 512×512 PNG, `logo.png`, with any SVG renderer, such as `rsvg-convert -w 512 -h 512` or a headless Chromium-based browser's screenshot. ImageMagick renders SVG poorly without librsvg. Then shrink it with a lossy tool such as `pngquant --quality=70-85` to 10 KB or less, as drupal.org suggests.
+  5. Look at the PNG, at full size and as a small thumbnail, before showing it to the user, and fix anything that's cut off or unreadable.
+
+  The logo goes in a merge request of its own, with an issue such as "Add a Project Browser logo". After it merges, remind the user to remove any logo added as the first image on the project page: Project Browser no longer uses it.
+
+
 ## Project settings
 
 Only when the user maintains the project: `glab api --hostname git.drupalcode.org "projects/project%2F<name>"` shows `permissions.project_access.access_level` 40 or higher. These change the project for everyone, so ask before each one. drupal.org's GitLab doesn't accept API changes to project settings: a `PUT` to `projects/project%2F<name>` redirects to `https://www.drupal.org/git-error` (2026-11-14). Give the user the settings page (`https://git.drupalcode.org/project/<name>/-/settings/merge_requests`) to change it there, and check the API again afterwards.
