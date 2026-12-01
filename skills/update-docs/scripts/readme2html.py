@@ -13,7 +13,8 @@ their headings:
   Requirements                              additional-requirements
   Recommended modules (or libraries)        recommended-libraries
   Similar projects (or modules)             similar-projects
-  Documentation                             community-documentation
+  Documentation                             leave out (the sidebar's "View
+                                            documentation" link has it)
   Troubleshooting, FAQ                      end (kept as their own section)
   Table of contents, Maintainers            leave out
   Installation                              leave out if it only links to the
@@ -26,8 +27,8 @@ recommended-libraries|similar-projects|community-documentation|end|omit>".
 
 Leaves out the title, the "For a full description of the module" link to
 the project page, and sentences and list items that link to the issue queue,
-which the project page's sidebar links. HTML comments in the README are left out. Headings inside a
-section (###) become subsections (h4). Every heading gets an ID, like the
+which the project page's sidebar links. HTML comments in the README are left
+out. Headings inside a section (###) become subsections (h4). Every heading gets an ID, like the
 template's (module-project--<heading>), and in-page links go to them; links
 to sections that are left out become plain text.
 
@@ -37,7 +38,9 @@ https://git.drupalcode.org/project/<name>/-/blob/<branch>/
 
 With --docs, the URL of the project's MkDocs site (e.g.
 https://project.pages.drupalcode.org/<name>/), links to docs/<page>.md go to
-the page's URL there instead, and "Community Documentation" links to the site.
+the page's URL there instead. Link the docs pages where they fit in the rest
+of the README, such as a setup step: the project page's sidebar links the
+docs site.
 
 Usage: python3 readme2html.py [--base=URL] [--docs=URL] [--section=...] README.md > README.html
 """
@@ -61,7 +64,8 @@ NAMES = [
     (r'(additional )?requirements', 'additional-requirements'),
     (r'recommended (modules|libraries).*', 'recommended-libraries'),
     (r'similar (projects|modules)', 'similar-projects'),
-    (r'(community )?documentation', 'community-documentation'),
+    (r'(developer )?documentation', 'omit'),
+    (r'community documentation', 'community-documentation'),
     (r'troubleshooting.*|faq|frequently asked questions', 'end'),
     (r'table of contents|maintainers', 'omit'),
 ]
@@ -148,6 +152,15 @@ def render(lines):
             else:
                 close_list(); out.append(pre)
             i += 1; continue
+        nested = re.compile(r' {2,}(- |\d+\. )')
+        if in_list and out[-1].endswith('</li>') and nested.match(l):
+            # Indented items go in a list inside the item before them.
+            tag = 'ul' if nested.match(l).group(1) == '- ' else 'ol'
+            items = []
+            while i < len(lines) and nested.match(lines[i]):
+                items.append('    <li>' + inline(lines[i][nested.match(lines[i]).end():]) + '</li>'); i += 1
+            out[-1] = out[-1][:-5] + f'\n  <{tag}>\n' + '\n'.join(items) + f'\n  </{tag}></li>'
+            continue
         m = item.match(l)
         if m:
             # The output is the project page, so leave out the link to it, and
@@ -255,8 +268,6 @@ for key, label, id_ in TEMPLATE:
         if title:
             html_lines.append(heading('h4', title))
         html_lines += render(body)
-    if key == 'community-documentation' and docs and not html_lines:
-        html_lines.insert(0, f'<p>The <a href="{docs}">documentation site</a> has the full documentation.</p>')
     if html_lines:
         out.append(f'\n<h3 id="{id_}">{label}</h3>')
         out += html_lines
