@@ -25,7 +25,7 @@ Install as you would normally install a contributed Drupal module. For further i
 
 ## Configuration
 
-1. Go to [the settings](#formatters), then see [the docs](docs/setup.md).
+1. Go to [the settings](#formatters) and [requirements](#requirements), not the [maintainers](#maintainers), then see [the docs](docs/setup.md).
 
 
 ## Formatters
@@ -70,14 +70,17 @@ def order(*parts):
 assert 'Example adds <em>one</em> thing, and <strong>another</strong>, like <code>a*b*c</code> and <em>this</em>.' in out, out
 assert 'owner/* and other/*' in out, out
 assert '<h3 id="module-project--features">Features</h3>' in out
-assert '<h4>Formatters</h4>' in out and '<h4>Link</h4>' in out
+assert '<h4 id="module-project--formatters">Formatters</h4>' in out and '<h4 id="module-project--link">Link</h4>' in out, out
 assert '## not a heading' in out
 assert 'Install as you would normally' not in out
 assert 'Table of contents' not in out and 'Someone' not in out
-assert 'Go to the settings, then see <a href="https://docs.example.com/x/setup/">the docs</a>.' in out, out
-assert '<h4>Setting up the server</h4>' in out
+assert ('Go to <a href="#module-project--formatters">the settings</a> and '
+        '<a href="#module-project--additional-requirements">requirements</a>, not the maintainers, '
+        'then see <a href="https://docs.example.com/x/setup/">the docs</a>.') in out, out
+assert '<h4 id="module-project--setting-up-the-server">Setting up the server</h4>' in out
 assert '<h4>Configuration</h4>' not in out
-order('Example adds', 'module-project--features', 'module-project--post-installation', 'Go to the settings',
-      'Setting up the server', 'module-project--additional-requirements', 'module-project--community-documentation',
-      '<h3>Troubleshooting</h3>')
+order('Example adds', '<h3 id="module-project--features"', '<h3 id="module-project--post-installation"', 'Go to <a',
+      'Setting up the server', '<h3 id="module-project--additional-requirements"',
+      '<h3 id="module-project--community-documentation"',
+      '<h3 id="module-project--troubleshooting">Troubleshooting</h3>')
 print('OK')

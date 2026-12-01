@@ -69,6 +69,6 @@ The README, and the project page made from it, is for site builders: what the mo
 
 `README.html` follows drupal.org's project page template: the introduction, then "Features", "Post-Installation", "Additional Requirements", "Recommended modules/libraries", "Similar projects" and "Community Documentation", as `<h3>` headings with the template's IDs (e.g. `module-project--features`), then anything else, such as Troubleshooting. Sections with nothing to say are left out. `readme2html.py` matches the README's sections by their headings (its `--help` lists them), and puts any other section under "Features" as an `<h4>` subsection.
 
-It also leaves out the title, the table of contents, Maintainers (the project page lists them), an Installation section that only links to the standard steps (the project page shows how to install), and that project page link. In-page links become plain text, since the project page's headings don't match the README's.
+It also leaves out the title, the table of contents, Maintainers (the project page lists them), an Installation section that only links to the standard steps (the project page shows how to install), and that project page link. Every heading gets an ID in the template's style (`module-project--<heading>`), and the README's in-page links go to them; links to sections that are left out become plain text.
 
 The introduction's first 200 characters show when browsing projects, unless the project's summary field is set, so the summary (step 6) goes in that field.

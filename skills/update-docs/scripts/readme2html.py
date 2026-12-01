@@ -25,9 +25,10 @@ with --section="<heading>=<features|post-installation|additional-requirements|
 recommended-libraries|similar-projects|community-documentation|end|omit>".
 
 Leaves out the title and the "For a full description of the module" link to
-the project page, and turns in-page links into plain text, since the project
-page's headings don't match the README's. HTML comments in the README are
-left out. Headings inside a section (###) become subsections (h4).
+the project page. HTML comments in the README are left out. Headings inside a
+section (###) become subsections (h4). Every heading gets an ID, like the
+template's (module-project--<heading>), and in-page links go to them; links
+to sections that are left out become plain text.
 
 Relative links, such as docs/page.md, are made absolute with --base, the URL
 of the project's files on its default branch, e.g.
@@ -67,6 +68,17 @@ NAMES = [
 base = docs = None
 overrides = {}
 relative = []
+# The project page's heading IDs, keyed by the README heading's anchor.
+anchors = {}
+
+def slug(title):
+    """Gets a heading's anchor, the way GitHub and GitLab make them."""
+    t = re.sub(r'[`*_\[\]]|\]\([^)]*\)', '', title.strip().lower())
+    return re.sub(r'\s', '-', re.sub(r'[^\w\s-]', '', t))
+
+def heading(tag, title, id_=None):
+    id_ = id_ or anchors.get(slug(title)) or 'module-project--' + slug(title)
+    return f'\n<{tag} id="{id_}">{inline(title)}</{tag}>'
 
 def href(url):
     # Leave absolute URLs, site-absolute paths and mail links alone.
@@ -89,7 +101,8 @@ def inline(t):
         return '\x00%d\x00' % (len(codes) - 1)
     t = re.sub(r'`([^`]+)`', keep, t)
     t = html.escape(t, quote=False)
-    t = re.sub(r'\[([^\]]+)\]\(#[^)]+\)', r'\1', t)
+    t = re.sub(r'\[([^\]]+)\]\(#([^)]+)\)',
+               lambda m: f'<a href="#{anchors[m.group(2)]}">{m.group(1)}</a>' if m.group(2) in anchors else m.group(1), t)
     t = re.sub(r'\[([^\]]+)\]\(([^)]+)\)', lambda m: f'<a href="{href(m.group(2))}">{m.group(1)}</a>', t)
     t = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', t)
     t = re.sub(r'(?<![\w*])\*(?=\S)(.+?)(?<=\S)\*(?![\w*])', r'<em>\1</em>', t)
@@ -114,7 +127,7 @@ def render(lines):
         m = re.match(r'### (.*)', l)
         if m:
             close_list()
-            out.append(f'\n<h4>{inline(m.group(1))}</h4>')
+            out.append(heading('h4', m.group(1)))
             i += 1; continue
         fence = re.match(r'( *)```(\w*)', l)
         if fence:
@@ -176,10 +189,10 @@ args = sys.argv[1:]
 for a in [a for a in args if a.startswith(('--base=', '--docs=', '--section='))]:
     name, value = a[2:].split('=', 1)
     if name == 'section':
-        heading, _, key = value.rpartition('=')
+        section, _, key = value.rpartition('=')
         if key not in KEYS:
             sys.exit(f'Unknown section "{key}" in {a}: use one of {", ".join(KEYS)}.')
-        overrides[heading.lower()] = key
+        overrides[section.lower()] = key
     elif name == 'base':
         base = value.rstrip('/') + '/'
     else:
@@ -205,31 +218,42 @@ for l in open(args[0]).read().split('\n'):
         intro.append(l)
 
 parts = {key: [] for key in KEYS}
+template_ids = {key: id_ for key, _, id_ in TEMPLATE}
 for title, body in sections:
     key, keep_title = place(title, body)
-    # A template section's own content comes before the subsections.
+    if key == 'omit':
+        continue
+    # A template section's own content comes before the subsections, and
+    # links to it go to the template's heading.
     if keep_title or key == 'end':
         parts[key].append((title, body))
+        anchors[slug(title)] = 'module-project--' + slug(title)
     else:
         parts[key].insert(0, (None, body))
+        anchors[slug(title)] = template_ids[key]
+    fenced = False
+    for l in body:
+        fenced = fenced != bool(re.match(r' *```', l))
+        if not fenced and l.startswith('### '):
+            anchors[slug(l[4:])] = 'module-project--' + slug(l[4:])
 for title, _ in overrides.items():
     if not any(t.lower() == title for t, _ in sections):
         print(f'No "{title}" section in the README.', file=sys.stderr)
 
 out = render(intro)
-for key, heading, id_ in TEMPLATE:
+for key, label, id_ in TEMPLATE:
     html_lines = []
     for title, body in parts[key]:
         if title:
-            html_lines.append(f'\n<h4>{inline(title)}</h4>')
+            html_lines.append(heading('h4', title))
         html_lines += render(body)
     if key == 'community-documentation' and docs:
         html_lines.insert(0, f'<p>The <a href="{docs}">documentation site</a> has the full documentation.</p>')
     if html_lines:
-        out.append(f'\n<h3 id="{id_}">{heading}</h3>')
+        out.append(f'\n<h3 id="{id_}">{label}</h3>')
         out += html_lines
 for title, body in parts['end']:
-    out.append(f'\n<h3>{inline(title)}</h3>')
+    out.append(heading('h3', title))
     out += render(body)
 print('\n'.join(out).strip())
 if relative:
