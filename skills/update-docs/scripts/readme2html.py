@@ -247,7 +247,7 @@ for key, label, id_ in TEMPLATE:
         if title:
             html_lines.append(heading('h4', title))
         html_lines += render(body)
-    if key == 'community-documentation' and docs:
+    if key == 'community-documentation' and docs and not html_lines:
         html_lines.insert(0, f'<p>The <a href="{docs}">documentation site</a> has the full documentation.</p>')
     if html_lines:
         out.append(f'\n<h3 id="{id_}">{label}</h3>')
