@@ -26,6 +26,8 @@ gh pr list -R <repo> --state open --limit 100 \
   --json number,title,url,author,labels,isDraft,reviewRequests,reviews,headRefOid,baseRefName,files,updatedAt
 ```
 
+If it fails with "requesting up to 1,000,000 possible nodes which exceeds the maximum limit of 500,000", drop `reviews` and `files` from it and read them for each PR with `gh pr view <n> -R <repo> --json reviews,files`.
+
 Age from `updatedAt` in jq: `((now - (.updatedAt | fromdateiso8601)) / 86400 | floor)` days.
 
 A review's `commit.oid` is the reviewed commit; its state is `APPROVED`, `CHANGES_REQUESTED`, `DISMISSED` or `COMMENTED`. A bot author is a login ending in `[bot]` or starting with `app/`.
@@ -192,3 +194,5 @@ Use `gh pr checks <n> -R <repo>`. If it fails with "Resource not accessible by p
 - `gh api repos/<repo>/commits/<headRefOid>/status` for commit statuses from CI outside Actions (e.g. Tugboat). A `failure` or `error` state is a failure. Ignore the combined `state` when `statuses` is empty: it's always `pending` then.
 
 Check runs from other GitHub Apps can't be read this way. When using the fallback, say that only Actions runs and commit statuses were checked.
+
+To read a failed job's log, list the run's jobs with `gh api repos/<repo>/actions/runs/<id>/jobs`, then `gh api --allow-escape-sequences repos/<repo>/actions/jobs/<job id>/logs | sed 's/\x1b\[[0-9;]*m//g'`. Without `--allow-escape-sequences`, `gh` refuses logs that contain terminal color codes.
