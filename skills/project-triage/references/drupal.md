@@ -56,6 +56,16 @@ These are conventions most Drupal projects share. Where the project's own code o
 - Form fields that take a value from an external service (an ID, key, URL or account name) without a `#description` saying where to find it, linking the service's docs, and a `#placeholder` showing the format.
 - Setting descriptions that only say what a setting does. They should start with when to use it, in a site builder's terms, then say what it changes, with an example, and any downside (such as not checking Do Not Track or waiting for consent), linking the service's docs. Flag terms a site builder may not know, such as "multisite" or a setting's machine name.
 
+## Accessibility
+
+For "Accessibility review":
+
+- **Announcements:** visible changes made by JavaScript, such as filtered rows or results loaded with AJAX, announced with `Drupal.announce()` (`core/drupal.announce`).
+- **Labels:** form elements hidden with CSS or given no `#title`, where `#title_display: 'invisible'` keeps the label for screen readers.
+- **Twig:** ARIA and `role` attributes written into markup by hand, where the template's `attributes` object (or `create_attribute()`) lets other modules and themes change them.
+- **Images:** image fields and media without required alt text, or `alt_field_required` turned off.
+- **Translatable text:** UI text in JavaScript outside `Drupal.t()`, so screen reader announcements aren't translated.
+
 ## Security
 
 For "Security review", if the `drupal-security-review` skill is installed, check the changed code against the vulnerability classes in its `references/review-methodology.md` ("Deep multi-agent sweep", items 1–6), and grade each finding as its "Complete the sink's source set" section says: trace every caller of a changed sink, such as a shared Twig template with `|raw`, and rate it by the least-privileged role that can supply the value. Use only those checks: the skill's sweep, exploit recordings and report are for full-site audits, not PR reviews.
