@@ -157,6 +157,18 @@ Before drafting text, apply "Verify before commenting" (in step 8) to each earli
 
 In every review (A or B PRs), post a point that asks for a change to specific code as an inline comment on that line or range of the diff, with the same label and decorations, submitted together with the review (the host's reference, "Actions"). Inline threads show as outdated when the author changes those lines, and can be resolved one by one, so the next review can see what's left. This includes tests to add when the diff has related tests to anchor them to. Keep general points in the review body, such as the overall approach or the title and description. Inline comments can only go on lines the diff shows: a point about other code goes in the body, naming its file and line. Show each inline comment with its file and line in the draft.
 
+When an inline point is a small change you can write out exactly, such as a renamed variable, a typo, a property or a one-line fix, put the replacement lines in a suggestion block after the comment's text, so the author can apply it with one click:
+
+````markdown
+**suggestion (non-blocking):** `margin-inline-start` follows the reading direction.
+
+```suggestion
+        margin-inline-start: 5%;
+```
+````
+
+The block replaces every line the comment covers (its line, or `start_line` to `line` on GitHub), so copy those lines from the PR's head, keep their indentation, and change only what the point is about. One block covers one contiguous range: the same change in two places gets a comment on each. Leave out suggestion blocks for changes the author needs to work out, ones that span files, and lines the diff doesn't show. GitLab uses the same fence; for a multi-line range there, write `suggestion:-<lines above>+<lines below>` relative to the comment's line.
+
 - Approve, e.g. `**praise:** My earlier comments are addressed in <new7>.` Warn first if required checks are failing, or another reviewer's change request still blocks the PR.
 - Request changes, e.g. `**issue (blocking):** <what's still open>` (the author sees it, and it replaces an earlier approval).
 - Comment, e.g. `**note:** New commits landed after my review (<old7>..<new7>). I'll re-review.`
