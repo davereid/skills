@@ -65,6 +65,7 @@ The [developer documentation](https://docs.example.com/x) has more.
 - [Documentation](https://docs.example.com/x/):
   - [Setup](docs/setup.md)
 - [Demo video](https://video.example.com/)
+- [Demo site](https://demo.example.com/)
 
 
 ## FAQ
@@ -84,7 +85,7 @@ with tempfile.TemporaryDirectory() as tmp:
         f.write(README)
     out = subprocess.run(
         [sys.executable, '-I', script, '--base=https://example.com/b/', '--docs=https://docs.example.com/x',
-         '--section=Setting up the server=post-installation', path],
+         '--sidebar=https://demo.example.com', '--section=Setting up the server=post-installation', path],
         capture_output=True, text=True, check=True,
     ).stdout
 

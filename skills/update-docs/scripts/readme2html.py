@@ -28,8 +28,9 @@ recommended-libraries|similar-projects|community-documentation|end|omit>".
 Leaves out the title, the "For a full description of the module" link to
 the project page, and sentences and list items that link to the issue queue,
 which the project page's sidebar links. In a Resources section, it also leaves
-out the list items that link to the docs site (with --docs), and their
-sub-items. Sections left empty are left out. HTML comments in the README are left
+out the list items that link to the docs site (with --docs) or to a URL
+given with --sidebar (repeatable: the project page's other sidebar links,
+such as a demo video), and their sub-items. Sections left empty are left out. HTML comments in the README are left
 out. Headings inside a section (###) become subsections (h4). Every heading gets an ID, like the
 template's (module-project--<heading>), and in-page links go to them; links
 to sections that are left out become plain text.
@@ -44,7 +45,7 @@ the page's URL there instead. Link the docs pages where they fit in the rest
 of the README, such as a setup step: the project page's sidebar links the
 docs site.
 
-Usage: python3 readme2html.py [--base=URL] [--docs=URL] [--section=...] README.md > README.html
+Usage: python3 readme2html.py [--base=URL] [--docs=URL] [--sidebar=URL ...] [--section=...] README.md > README.html
 """
 
 import html, re, sys
@@ -74,6 +75,7 @@ NAMES = [
 
 base = docs = None
 overrides = {}
+sidebar = []
 relative = []
 # The project page's heading IDs, keyed by the README heading's anchor.
 anchors = {}
@@ -210,9 +212,11 @@ def place(title, body):
 if sys.argv[1:] in (['-h'], ['--help']):
     print(__doc__.strip()); sys.exit(0)
 args = sys.argv[1:]
-for a in [a for a in args if a.startswith(('--base=', '--docs=', '--section='))]:
+for a in [a for a in args if a.startswith(('--base=', '--docs=', '--section=', '--sidebar='))]:
     name, value = a[2:].split('=', 1)
-    if name == 'section':
+    if name == 'sidebar':
+        sidebar.append(value.rstrip('/'))
+    elif name == 'section':
         section, _, key = value.rpartition('=')
         if key not in KEYS:
             sys.exit(f'Unknown section "{key}" in {a}: use one of {", ".join(KEYS)}.')
@@ -244,7 +248,9 @@ for l in open(args[0]).read().split('\n'):
 parts = {key: [] for key in KEYS}
 template_ids = {key: id_ for key, _, id_ in TEMPLATE}
 def sidebar_link(l):
-    """Whether a line links to the issue queue or docs site the sidebar links."""
+    """Whether a line links to the issue queue, docs site or another sidebar link."""
+    if any(re.search(r'\]\(' + re.escape(url) + r'/?\)', l) for url in sidebar):
+        return True
     return ISSUES.search(l) or (docs and re.search(r'\]\((' + re.escape(docs) + r'|docs/)', l))
 
 for n, (title, body) in enumerate(sections):
