@@ -20,7 +20,7 @@ Never push without asking first.
    - `core_version_requirement` and the CI jobs for the core versions it claims.
 2. **Give the project details** for drupal.org's [new module form](https://www.drupal.org/node/add/project-module), as a list the user can copy from:
    - project type (module) and name;
-   - short name: the machine name. Check it's free first: `https://www.drupal.org/project/<name>` should answer 404, and `git ls-remote git@git.drupal.org:project/<name>.git` should fail;
+   - short name: the machine name. Check it's free first: `https://www.drupal.org/api-d7/node.json?field_project_machine_name=<name>` should return an empty `list` (the project page itself can't tell, since drupal.org redirects missing projects rather than answering 404), and `git ls-remote git@git.drupal.org:project/<name>.git` should fail;
    - up to three [module categories](https://www.drupal.org/docs/develop/managing-a-drupalorg-theme-module-or-distribution-project/maintainership/module-categories);
    - summary: leave it empty, so drupal.org shows the README's opening paragraph instead;
    - maintenance and development status, which are Project Browser filters;
