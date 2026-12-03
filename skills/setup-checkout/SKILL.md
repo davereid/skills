@@ -22,6 +22,7 @@ For Drupal core itself (the `drupal` project), follow [Drupal core](#drupal-core
 2. **Clone or refresh.**
    - New: `git clone git@git.drupal.org:project/<name>.git <directory>`, which checks out the default branch.
    - Existing: `git fetch origin`, then report the current branch, uncommitted changes and how far it is behind its upstream. Don't pull, switch branches or touch uncommitted work without asking.
+   - Local only: a repository with no `origin` remote, such as a new project from `create-project` that isn't on drupal.org yet. Skip the fetch and report the branch. Later steps that read the project on drupal.org or git.drupalcode.org (its remote branches, issues, logo and project settings) wait until it's published: list them in the report as left for `publish-project`.
    - Note the untracked files (`git status --porcelain`) for step 7.
 3. **Configure DDEV** without a `name:` in `.ddev/config.yaml`, so the project takes the directory's name (e.g. `drupal-helper`), and two checkouts of the same project can run side by side. ddev-drupal-contrib names the project's folder in `web/modules/custom/` after the DDEV project, with dashes as underscores (e.g. `drupal_helper`); Drupal finds the module by its `.info.yml`, so the folder name doesn't matter. Keep a name only if something depends on the URL (`<name>.ddev.site`): search the checkout for `.ddev.site` first, and ask the user if anything does.
    - If `ddev list` shows another project with the directory's name in a different directory, ask the user before going on.
