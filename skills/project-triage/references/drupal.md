@@ -55,6 +55,7 @@ These are conventions most Drupal projects share. Where the project's own code o
 
 - Form fields that take a value from an external service (an ID, key, URL or account name) without a `#description` saying where to find it, linking the service's docs, and a `#placeholder` showing the format.
 - Setting descriptions that only say what a setting does. They should start with when to use it, in a site builder's terms, then say what it changes, with an example, and any downside (such as not checking Do Not Track or waiting for consent), linking the service's docs. Flag terms a site builder may not know, such as "multisite" or a setting's machine name.
+- Tabs (local tasks), local actions, operations, or contextual links with multi-word titles where one word would be clear, as in core's Edit, Delete, Revisions, and Translate. Themes such as Claro and Gin collapse them into narrow menus, where long titles wrap. The longer name can go in the page title.
 
 ## Accessibility
 
