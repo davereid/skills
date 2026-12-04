@@ -23,7 +23,7 @@ The machine name (short name) uses lowercase letters, numbers and underscores. C
 
 ## Branch
 
-`<major>.x` (`1.x`), not `1.0.x`, following drupal.org's [release naming conventions](https://www.drupal.org/docs/develop/git/git-for-drupal-project-maintainers/release-naming-conventions). Get it right before the first push: drupal.org can't delete a branch once it has a development release.
+`<major>.x` (`1.x`), not `1.0.x`, following drupal.org's [release naming conventions](https://www.drupal.org/docs/develop/git/git-for-drupal-project-maintainers/release-naming-conventions). Get it right before the first push: drupal.org can't delete a branch once it has a development release. Protect it with a `<major>.*` rule, which also covers a `<major>.<minor>.x` bug-fix branch later.
 
 ## Starting files
 
