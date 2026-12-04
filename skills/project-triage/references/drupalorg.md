@@ -43,7 +43,9 @@ Issues migrated from drupal.org's issue queue to work items are authored by `dru
 
 ## Merge requests belong to issues
 
-drupal.org MRs are made from issue forks (`issue/<name>-<nid>`, source branch `<nid>-<slug>`) and the issue is where the discussion and status live. MR reviewers and approvals are rarely used.
+drupal.org MRs are made from issue forks (`issue/<name>-<nid>`, source branch `<nid>-<slug>`, or `<type>/<nid>-<slug>` in projects that name branches after commit types) and the issue is where the discussion and status live. MR reviewers and approvals are rarely used.
+
+In owned projects, every MR comes from its issue's fork, including the user's own and small chores, so anyone can push to it: flag an open MR whose source project is `project/<name>` itself, and when the user asks for a new branch or MR (a fix, a chore, a follow-up), push it to the issue's fork, filing a short issue first if there's none. Backport and security branches are the exception (see "Security issues").
 
 - List the project's open MRs as in `gitlab.md` (they target `project/<name>`), and find each one's issue from its source project or branch.
 - An MR and its issue are excluded together: when the profile's `exclude` drops either one (e.g. the issue's `v7.x-*` version label, or the MR's `7.x-*` target branch), drop both.
@@ -120,7 +122,7 @@ Check each label exists first (`.../labels?per_page=100`). Set them with a quick
 
 ## Closing keywords
 
-drupal.org MRs come from issue forks, but the work item is in `project/<name>`, so `Closes #<nid>` works; the full form `Closes https://git.drupalcode.org/project/<name>/-/work_items/<nid>` is clearer. Take `<nid>` from the source branch (`<nid>-<slug>`). When a merge doesn't close the work item (no closing reference, or merged into a non-default branch such as `8.x-1.x`), close it as in "Actions" ("Fixed by a merge"). When the issue also needs a backport, its MRs reference it without `Closes` (`Issue: <URL>`), so the default branch's merge doesn't close it early; don't flag them for lacking a closing reference. Set `state::toBePorted` after that merge, and close the issue after the last backport merges.
+drupal.org MRs come from issue forks, but the work item is in `project/<name>`, so `Closes #<nid>` works; the full form `Closes https://git.drupalcode.org/project/<name>/-/work_items/<nid>` is clearer. Take `<nid>` from the source branch (`<nid>-<slug>`, or `<type>/<nid>-<slug>`). When a merge doesn't close the work item (no closing reference, or merged into a non-default branch such as `8.x-1.x`), close it as in "Actions" ("Fixed by a merge"). When the issue also needs a backport, its MRs reference it without `Closes` (`Issue: <URL>`), so the default branch's merge doesn't close it early; don't flag them for lacking a closing reference. Set `state::toBePorted` after that merge, and close the issue after the last backport merges.
 
 Project Update Bot issues (reported by `project update bot`, e.g. "Automated Drupal 12 compatibility fixes for <name>") stay open after a merge: the bot keeps posting new fixes to them as its rules change. Don't set `state::fixed` or close them, and don't flag an MR for lacking a closing reference to one. Refer to it with "Related to" instead of `Closes`, which would close it on a merge into the default branch (2026-11-18, embed #3606280). After a merge that covers the bot's fixes, read the issue and its MRs again. Offer to close the bot's MR the merge superseded. When no open MR is left, offer to move the issue to _Active_ (`state::accepted`) with a comment linking the merged MR, so it waits for the bot's next fixes. If a merge already closed the issue, offer to reopen it (`glab issue reopen`) as well.
 
