@@ -23,7 +23,7 @@ Which items are looked at depends on whether the user owns the repo:
 - **Owned** (the user owns or maintains it; each host's reference says exactly what counts): every open PR and issue from others. A maintainer usually wants to see all of them, so the profile's `match` rules and skill set don't narrow this list; only `exclude` rules do.
 - **Not owned:** PRs that request the user's review, that they reviewed, or that match their profile, and issues assigned to them.
 
-With `--mine`, it lists the user's own open PRs instead, with what each is waiting on (see "Your own PRs"), and with `--mine --issues` their own issues that have replies (see "Your own issues"). With `version <version>` or `milestone <name>`, it lists the work planned for one release and what each item is waiting on (see "A release"). With `duplicates`, it looks for open issues that duplicate or overlap each other (see "Duplicates"). With `patches`, it checks the upstream issue behind each patch the project applies (see "Patches").
+With `--mine`, it lists the user's own open PRs instead, with what each is waiting on (see "Your own PRs"), and with `--mine --issues` their own issues that have replies (see "Your own issues"). With `version <version>` or `milestone <name>`, it lists the work planned for one release and what each item is waiting on (see "A release"). With `duplicates`, it looks for open issues that duplicate or overlap each other (see "Duplicates"). With `patches`, it checks the upstream issue behind each patch the project applies (see "Patches"). With `unsupported`, it sorts the open issues filed against branches the project no longer supports (see "Unsupported branches").
 
 ## Rules
 
@@ -65,6 +65,7 @@ With `--mine`, it lists the user's own open PRs instead, with what each is waiti
 - `--mine`: go to "Your own PRs" (and "Your own issues" with `--issues`), with the same repo scope. It doesn't use the profile.
 - `duplicates`: go to "Duplicates", for the current repo or `owner/repo` (not `--all`). It doesn't use the profile.
 - `patches`: go to "Patches", for the current checkout only (it reads the working copy). It doesn't use the profile.
+- `unsupported`: go to "Unsupported branches", for the current repo or `owner/repo` (not `--all`), in a repo the user owns. It doesn't use the profile.
 - `version <version>` (e.g. `version 2.3.0`) or `milestone <name>` (e.g. `milestone 2026-12-02`): go to "A release", for the current repo or `owner/repo` (not `--all`). It doesn't use the profile.
 - Load the profile (see "Profile"). Find the user's teams; if that fails, say so and use direct review requests only.
 
@@ -420,6 +421,26 @@ Show one table, duplicates first: the two issues (number, title, status, linked 
 - **Skip.**
 
 Show every comment and change first, and get the user's go-ahead for each pair.
+
+### Unsupported branches
+
+After a new major version, the issue queue fills with requests and bugs against branches nobody will release again. Find the supported branches (the host's reference, "Supported branches", or ask), then fetch every open issue (all pages) and keep the ones filed against other branches (version labels, milestones, or the version the issue names). Read each one, with its comments and any patch or PR, and compare it with the supported branch's code, docs and open issues. Sort it into:
+
+- **Fixed:** the supported branch already does what it asks. Name the setting, class or behavior that does it.
+- **Duplicate:** an open issue for the supported branch covers it. Name that issue.
+- **Still relevant:** the request still applies to the supported branch, and no issue covers it. Offer to move it there (its version label or milestone), with a comment saying what changed since it was filed.
+- **Won't fix:** the supported branch decided against it, or the request no longer makes sense. Give the reason.
+- **Outdated:** a bug, support request or patch for code the supported branch no longer has.
+
+Count the issues with code, and check the counts add up to the number fetched before asking. Show one table per kind: number, title, last updated, whether it has a patch or PR and by whom, and in one line why. Ask which kinds to handle (multi-select, with "none"), and which issues to leave out.
+
+Then draft one comment for each issue, and show them all before posting:
+
+- Say what the supported branch does instead, or why the issue is closed, linking the issue it duplicates or the docs for the setting that fixes it.
+- Thank each person who contributed a patch, PR or review that was never committed, by name, for that specific work. Never thank anyone generically.
+- For **Fixed** and **Duplicate**, check the host's credit rules ("Contribution records" on drupal.org), and say whose work was close to the fix, so the user can decide on credit.
+
+Post each comment, then close it with the host's close reason (the reference's "Actions"), and move its version label or milestone to the supported branch when the comment proposes the work there. Check each issue's state, labels and status afterwards.
 
 ### Patches
 
