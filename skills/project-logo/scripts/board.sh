@@ -25,14 +25,16 @@ for arg in "$@"; do
   img=${arg#*=}
   [ -f "$img" ] || { echo "No such file: $img" >&2; exit 1; }
   i=$((i + 1))
+  # Zero-padded, so the thumbnail globs below keep the order past nine ideas.
+  k=$(printf '%03d' "$i")
   cp "$img" "$work/full-$i.png"
   printf '%s' "$label" > "$work/label-$i.txt"
   magick "$img" -resize 64x64 "$work/t.png"
-  magick -size 96x96 xc:white "$work/t.png" -gravity center -composite "$work/thumb-$i-a.png"
-  magick -size 96x96 xc:'#1e1e1e' "$work/t.png" -gravity center -composite "$work/thumb-$i-b.png"
+  magick -size 96x96 xc:white "$work/t.png" -gravity center -composite "$work/thumb-$k-a.png"
+  magick -size 96x96 xc:'#1e1e1e' "$work/t.png" -gravity center -composite "$work/thumb-$k-b.png"
   magick "$img" -resize 32x32 "$work/s.png"
-  magick -size 48x48 xc:white "$work/s.png" -gravity center -composite "$work/small-$i-a.png"
-  magick -size 48x48 xc:"#1e1e1e" "$work/s.png" -gravity center -composite "$work/small-$i-b.png"
+  magick -size 48x48 xc:white "$work/s.png" -gravity center -composite "$work/small-$k-a.png"
+  magick -size 48x48 xc:"#1e1e1e" "$work/s.png" -gravity center -composite "$work/small-$k-b.png"
 done
 
 set --
