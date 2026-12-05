@@ -29,8 +29,12 @@ The standard, as the constants below encode it:
   without requiring branches to be up to date (auto-merge never updates a
   branch, and personal accounts have no merge queue), and including
   "Conventional Commits" on every checked branch. No classic branch protection.
-- Every checked branch has `.github/workflows/pr-title.yml` with a job named
+- Every checked branch has the title check workflow (TITLE_CHECK; by default
+  `.github/workflows/pr-title.yml`) with a job named
   "Conventional Commits" and no filters on `pull_request`.
+
+These are defaults: the user's preferences file overrides them (`prefs.py`,
+github.* sections named below).
 """
 import base64
 import json
@@ -38,7 +42,9 @@ import re
 import subprocess
 import sys
 
-REPO_SETTINGS = {
+from prefs import section
+
+REPO_SETTINGS = section("github", "repo", {
     "allow_squash_merge": True,
     "allow_merge_commit": False,
     "allow_rebase_merge": False,
@@ -47,22 +53,27 @@ REPO_SETTINGS = {
     "delete_branch_on_merge": True,
     "has_wiki": False,
     "has_projects": False,
-}
-ACTIONS = {"enabled": True, "sha_pinning_required": True}
-WORKFLOW = {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": True}
-FORK_APPROVAL = "first_time_contributors_new_to_github"
-TITLE_CHECK = "Conventional Commits"
+})
+ACTIONS = section("github", "actions", {"enabled": True, "sha_pinning_required": True})
+WORKFLOW = section("github", "workflow", {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": True})
+FORK_APPROVAL = section("github", "fork_pr", {"approval_policy": "first_time_contributors_new_to_github"})["approval_policy"]
+# The workflow that checks PR titles are Conventional Commits, and its job (the required check's name).
+TITLE_CHECK = section("github", "title_check", {"enabled": True, "workflow": "pr-title.yml", "job": "Conventional Commits"})
 # Repository admins (role 5) may bypass, but only when merging a PR, never by pushing.
 ADMIN_BYPASS = {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}
+MAIN_RULESET = section("github", "ruleset_main", {"admin_bypass": True})
+REQUIRED_CHECKS = section("github", "required_checks", {"strict_required_status_checks_policy": False})
+CODEOWNERS = section("github", "codeowners", {"enabled": True})
 ACTIONS_APP = 15368
-PR_PARAMS = {
+PR_PARAMS = section("github", "ruleset_pull_request", {
     "required_approving_review_count": 1,
     "dismiss_stale_reviews_on_push": False,
-    "require_code_owner_review": True,
+    # Code owner review needs a CODEOWNERS file, so it follows that preference unless set.
+    "require_code_owner_review": CODEOWNERS["enabled"],
     "require_last_push_approval": False,
     "required_review_thread_resolution": True,
     "allowed_merge_methods": ["squash"],
-}
+})
 MAJOR_BRANCH = re.compile(r"^\d+\.x$")
 
 
@@ -121,15 +132,16 @@ def audit(repo):
         if rs["enforcement"] != "active":
             out.append(f"ruleset {rs['name']}: enforcement is {rs['enforcement']}")
         # Only `main` may let admins skip review (merging through a PR), so a sole code owner can merge their own PRs.
-        allowed = [ADMIN_BYPASS] if rs["name"] == "main" else []
+        allowed = [ADMIN_BYPASS] if rs["name"] == "main" and MAIN_RULESET["admin_bypass"] else []
         bypass = [{k: a.get(k) for k in ADMIN_BYPASS} for a in rs.get("bypass_actors") or []]
         if bypass != allowed:
             out.append(f"ruleset {rs['name']}: bypass list is {bypass}, expected {allowed}")
         for rule in rs["rules"]:
             if rule["type"] == "required_status_checks":
                 p = rule["parameters"]
-                if p.get("strict_required_status_checks_policy"):
-                    out.append(f"ruleset {rs['name']}: branches must be up to date, so auto-merge waits for manual updates")
+                strict = bool(p.get("strict_required_status_checks_policy"))
+                if strict != REQUIRED_CHECKS["strict_required_status_checks_policy"]:
+                    out.append(f"ruleset {rs['name']}: strict_required_status_checks_policy is {strict}, expected {not strict}")
                 for c in p["required_status_checks"]:
                     if c.get("integration_id") != ACTIONS_APP:
                         out.append(f"ruleset {rs['name']}: check {c['context']!r} isn't limited to GitHub Actions")
@@ -154,32 +166,35 @@ def audit(repo):
         if extra:
             out.append(f"ruleset main: extra rules {sorted(extra)}")
     # Code owner review needs a CODEOWNERS file; GitHub reads `.github/` first.
-    me = gh("user")["login"]
-    owners = gh(f"repos/{repo}/contents/.github/CODEOWNERS?ref={default}")
-    if not owners:
-        out.append(f"CODEOWNERS: no .github/CODEOWNERS on {default}")
-    elif f"@{me}".lower() not in base64.b64decode(owners["content"]).decode().lower():
-        out.append(f"CODEOWNERS: doesn't name @{me}")
+    # With CODEOWNERS off, leave any existing file alone.
+    if CODEOWNERS["enabled"]:
+        me = gh("user")["login"]
+        owners = gh(f"repos/{repo}/contents/.github/CODEOWNERS?ref={default}")
+        if not owners:
+            out.append(f"CODEOWNERS: no .github/CODEOWNERS on {default}")
+        elif f"@{me}".lower() not in base64.b64decode(owners["content"]).decode().lower():
+            out.append(f"CODEOWNERS: doesn't name @{me}")
     for name in rulesets:
         if name != "main" and not (name == "ci" or name.startswith("ci-")):
             out.append(f"ruleset {name}: not a standard name (main, ci, ci-<branch>)")
 
     # Every required check must be reported by the branch it applies to.
-    for b in [default] + majors:
+    wf_file, job = TITLE_CHECK["workflow"], TITLE_CHECK["job"]
+    for b in [default] + majors if TITLE_CHECK["enabled"] else []:
         rules = gh(f"repos/{repo}/rules/branches/{b}") or []
         required = {c["context"] for r in rules if r["type"] == "required_status_checks"
                     for c in r["parameters"]["required_status_checks"]}
-        if TITLE_CHECK not in required:
-            out.append(f"{b}: {TITLE_CHECK!r} isn't a required check")
-        wf = gh(f"repos/{repo}/contents/.github/workflows/pr-title.yml?ref={b}")
+        if job not in required:
+            out.append(f"{b}: {job!r} isn't a required check")
+        wf = gh(f"repos/{repo}/contents/.github/workflows/{wf_file}?ref={b}")
         if not wf:
-            out.append(f"{b}: no .github/workflows/pr-title.yml")
+            out.append(f"{b}: no .github/workflows/{wf_file}")
         else:
             text = base64.b64decode(wf["content"]).decode()
-            if f"name: {TITLE_CHECK}" not in text:
-                out.append(f"{b}: pr-title.yml has no job named {TITLE_CHECK!r}")
+            if f"name: {job}" not in text:
+                out.append(f"{b}: {wf_file} has no job named {job!r}")
             if re.search(r"pull_request:\s*\n\s+(paths|paths-ignore|branches|branches-ignore):", text):
-                out.append(f"{b}: pr-title.yml filters pull_request")
+                out.append(f"{b}: {wf_file} filters pull_request")
     return out
 
 

@@ -12,7 +12,7 @@ The standard:
 - Unresolved threads block merging ("All threads must be resolved"; SETTINGS).
 - Merge trains are off (SETTINGS): a contrib project rarely has merges queued
   at once, and a train reruns the whole pipeline before each merge.
-- Merge request titles must be Conventional Commits (TITLE_REGEX), since the
+- Merge request titles must be Conventional Commits (SETTINGS), since the
   title becomes the merge commit's first line.
 - Each protected branch (the default and the release branches) has an active
   pipeline schedule, so it's tested weekly even without commits, between late
@@ -22,6 +22,9 @@ The standard:
 - No `CODEOWNERS` at the root of the default or protected branches: only
   maintainers can merge, so the merge is the review. Code owner approval may
   stay on, since it does nothing without one.
+
+These are defaults: the user's preferences file overrides them (`prefs.py`,
+sections gitlab.project, gitlab.approvals, gitlab.schedule and gitlab.codeowners).
 """
 import json
 import subprocess
@@ -29,18 +32,27 @@ import sys
 import zlib
 from urllib.parse import quote
 
+from prefs import section
+
 HOST = "git.drupalcode.org"
-SETTINGS = {
+SETTINGS = section("gitlab", "project", {
     "only_allow_merge_if_all_discussions_are_resolved": True,
     "merge_trains_enabled": False,
-}
-TITLE_REGEX = r"^(feat|fix|docs|test|refactor|chore|ci|build|perf|revert)(\([^)]+\))?!?: .+"
-TITLE_REGEX_DESCRIPTION = 'Use a Conventional Commit title, e.g. "fix: #1234567 Prevent duplicate log messages"'
+    "merge_request_title_regex": r"^(feat|fix|docs|test|refactor|chore|ci|build|perf|revert)(\([^)]+\))?!?: .+",
+    "merge_request_title_regex_description": 'Use a Conventional Commit title, e.g. "fix: #1234567 Prevent duplicate log messages"',
+})
+APPROVALS = section("gitlab", "approvals", {"merge_requests_author_approval": True})
+# Weekly schedules run in a window starting Sunday 22:00 (cron weekday 0), for 8 hours.
+# cron_timezone isn't checked here; the agent uses it when creating a schedule.
+SCHEDULE = section("gitlab", "schedule", {"enabled": True, "window_start": [0, 22], "window_hours": 8, "cron_timezone": None})
+CODEOWNERS = section("gitlab", "codeowners", {"enabled": False})
 
-# Weekly schedules run between Sunday 22:00 and Monday 06:00.
-SCHEDULE_START = (0, 22)  # (cron weekday, hour)
-SCHEDULE_MINUTES = 8 * 60
-SCHEDULE_DAYS = {"0", "1", "7"}
+START_MINUTE = SCHEDULE["window_start"][1] * 60
+WINDOW_MINUTES = SCHEDULE["window_hours"] * 60
+SCHEDULE_DAYS = {str((SCHEDULE["window_start"][0] + m // (24 * 60)) % 7)
+                 for m in range(START_MINUTE, START_MINUTE + WINDOW_MINUTES, 60)}
+if "0" in SCHEDULE_DAYS:
+    SCHEDULE_DAYS.add("7")  # cron accepts 7 for Sunday too
 
 
 def cron(name, branch):
@@ -49,8 +61,8 @@ def cron(name, branch):
     Spreading schedules out keeps them from all hitting drupal.org's runners at
     once, and a hash rather than random gives the same answer on every audit.
     """
-    offset = SCHEDULE_START[1] * 60 + zlib.crc32(f"{name}:{branch}".encode()) % SCHEDULE_MINUTES
-    day = (SCHEDULE_START[0] + offset // (24 * 60)) % 7
+    offset = START_MINUTE + zlib.crc32(f"{name}:{branch}".encode()) % WINDOW_MINUTES
+    day = (SCHEDULE["window_start"][0] + offset // (24 * 60)) % 7
     return f"{offset % 60} {offset // 60 % 24} * * {day}"
 
 
@@ -90,13 +102,14 @@ def check(p):
     name, pid = p["path"], quote(f"project/{p['path']}", safe="")
     url = f"https://{HOST}/project/{name}/-/settings"
     for key, want in SETTINGS.items():
+        if key == "merge_request_title_regex_description" and SETTINGS["merge_request_title_regex"] is None:
+            continue  # no title format, so no description to check
         if p.get(key) != want:
-            yield f"{key} is {p.get(key)}, want {want}: {url}/merge_requests"
-    if p.get("merge_request_title_regex") != TITLE_REGEX:
-        yield (f"merge request title regex is {p.get('merge_request_title_regex')!r}, want {TITLE_REGEX!r}"
-               f" with description {TITLE_REGEX_DESCRIPTION!r}: {url}/merge_requests")
-    if not glab(f"projects/{pid}/approvals").get("merge_requests_author_approval"):
-        yield f"merge request authors can't approve their own merge requests: uncheck \"Prevent approval by merge request creator\" at {url}/merge_requests"
+            yield f"{key} is {p.get(key)!r}, want {want!r}: {url}/merge_requests"
+    approvals = glab(f"projects/{pid}/approvals")
+    for key, want in APPROVALS.items():
+        if approvals.get(key) != want:
+            yield f"{key} is {approvals.get(key)!r}, want {want!r}: {url}/merge_requests"
     if not p.get("issues_enabled"):
         yield ("issues are in drupal.org's issue queue, not GitLab work items: request the move on"
                " https://git.drupalcode.org/project/drupalorg/-/work_items/3409678")
@@ -109,18 +122,21 @@ def check(p):
         for s in page:
             if s["active"]:
                 scheduled[s["ref"].removeprefix("refs/heads/")] = s["cron"]
-    for b in sorted({branch} | {n for n in protected if "*" not in n}):
+    for b in sorted({branch} | {n for n in protected if "*" not in n}) if SCHEDULE["enabled"] else []:
         if b not in scheduled:
             yield f"{b} has no active pipeline schedule, suggest '{cron(name, b)}': {schedules_url}"
         elif scheduled[b].split()[4] not in SCHEDULE_DAYS:
-            yield f"{b}'s schedule '{scheduled[b]}' isn't late Sunday or early Monday, suggest '{cron(name, b)}': {schedules_url}"
+            yield f"{b}'s schedule '{scheduled[b]}' isn't in the weekly window, suggest '{cron(name, b)}': {schedules_url}"
 
     if branch not in protected:
         yield f"default branch {branch} isn't protected: {url}/repository"
     # Code owner approval does nothing on a branch without CODEOWNERS.
     for b in sorted({branch} | {n for n in protected if "*" not in n}):
-        if glab(f"projects/{pid}/repository/files/CODEOWNERS/raw?ref={quote(b, safe='')}", missing_ok=True, raw=True) is not None:
+        found = glab(f"projects/{pid}/repository/files/CODEOWNERS/raw?ref={quote(b, safe='')}", missing_ok=True, raw=True) is not None
+        if found and not CODEOWNERS["enabled"]:
             yield f"CODEOWNERS at the root of {b}: remove it in a merge request"
+        elif not found and CODEOWNERS["enabled"]:
+            yield f"no CODEOWNERS at the root of {b}: add one in a merge request"
 
 
 def main():

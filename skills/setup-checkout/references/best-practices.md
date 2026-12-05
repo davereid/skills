@@ -1,6 +1,6 @@
 # Best practices for a drupal.org project
 
-What `setup-checkout` compares a project against. Each item says what to check and what to suggest when it's missing.
+What `setup-checkout` compares a project against. Each item says what to check and what to suggest when it's missing. Where the user has set a [preference](preferences.md) for an item, the preference wins.
 
 
 ## CI (`.gitlab-ci.yml`)
@@ -75,7 +75,7 @@ Only when the user maintains the project: `glab api --hostname git.drupalcode.or
 - **The default branch and release branches are protected** (Settings > Repository > Protected branches, `https://git.drupalcode.org/project/<name>/-/settings/repository`; check with `projects/project%2F<name>/protected_branches`), so nobody force-pushes or deletes them.
 - **No `CODEOWNERS`.** Only maintainers can push to the project's branches or merge, and contributors work in issue forks, so the maintainer's merge is the review: requiring their approval of their own merge requests only adds a click. A root `CODEOWNERS` would also tag a maintainer on co-maintainers' merge requests. If a branch has one, remove it in a merge request. "Code owner approval" on a protected branch can stay on: it does nothing without a `CODEOWNERS` (2026-11-20).
 
-`scripts/drupalorg-audit.py <project>` checks these settings without changing anything.
+`scripts/drupalorg-audit.py <project>` checks these settings without changing anything. The values in this file are defaults: the user's [preferences](preferences.md) override them, in the audit scripts too.
 
 On GitHub, `scripts/github-audit.py <owner/repo>` checks the same standard. GitHub never counts an author's approval of their own PR, so a sole code owner needs a bypass, and required checks go in a separate ruleset so the bypass can't skip them:
 
