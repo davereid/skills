@@ -15,6 +15,8 @@ Before comparing the project with a group below, read each of its keys:
 - **`ask`:** ask every time, with the recommended option first. Don't save the answer.
 - **`unset`:** ask, with the recommended option first. Then offer to save the answers as preferences, for all the questions at once.
 
+Read each key for the project being set up: `scripts/prefs.py --project <id> get <key>` returns the project's own value if it has one, and the user's otherwise. The project's id is its repository's host and path, from `git remote get-url origin`: `github.com/<owner>/<repo>` or `git.drupalcode.org/project/<name>`. When asking, offer to save each answer for all projects or for this project only (`--project <id> set`). Saving for this project only is how a project opts out of something the user otherwise wants, such as ADRs or weekly schedules.
+
 Ask a group's questions together, in one prompt where the agent has an interactive question tool (most take up to four questions at a time), rather than one at a time. Each question names the setting and what it changes, so it can be answered without reading this file. The audit scripts read the same keys, so save the answers before running them; an answer that wasn't saved has to be applied by hand when reading the script's output.
 
 
@@ -53,6 +55,7 @@ Ask these together, since they depend on each other. Before saving, check the co
 | `gitlab.project.only_allow_merge_if_all_discussions_are_resolved` | Block merging while threads are unresolved? | `true`, `false` |
 | `github.repo.allow_squash_merge`, `allow_merge_commit`, `allow_rebase_merge` | Which merge methods should GitHub allow? | Squash only (`true`, `false`, `false`), rebase only, or several. Keep `github.ruleset_pull_request.allowed_merge_methods` the same (e.g. `["squash"]`). |
 | `github.repo.delete_branch_on_merge` | Delete branches after merging? | `true`, `false` |
+| `github.release_branches.enabled` and `pattern` | Prepare for release branches before the first one exists? The `main` ruleset covers the pattern, and a `release-branches` ruleset lets only admins create one. | `true` and `[0-9]*.x`. Not `*.x`, which also matches release-please's `release-please--branches--1.x`. `false` |
 | `github.required_checks.strict_required_status_checks_policy` | Must branches be up to date before merging? | `false`: auto-merge never updates a branch, so PRs would wait for a manual update. `true` |
 
 

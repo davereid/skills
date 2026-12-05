@@ -9,7 +9,7 @@ Sets up a drupal.org module or theme for local development with [ddev-drupal-con
 
 It then reviews the project's agent instructions (`AGENTS.md`), and compares the project with [best practices](references/best-practices.md) for CI, Composer, tests, docs and project settings, and offers to bring it up to date.
 
-The settings it recommends are defaults: the user can set their own per provider in a preferences file shared with other maintainer skills (see [preferences](references/preferences.md)), and the skill asks about any that aren't set.
+The settings it recommends are defaults: the user can set their own per provider in a preferences file shared with other maintainer skills (see [preferences](references/preferences.md)), override them for a single project, and the skill asks about any that aren't set.
 
 Use it to clone a new project, or on an existing checkout to bring its setup and its project files up to date. Each step checks what's already there, so running it again is safe.
 

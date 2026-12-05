@@ -2,9 +2,14 @@
 """Read and write the user's maintainer preferences.
 
 Usage:
-  scripts/prefs.py get <provider>.<section>[.<key>]   prints the JSON value, or "unset"
-  scripts/prefs.py set <provider>.<section>.<key> <json value or "ask">
-  scripts/prefs.py show                                 prints the whole file
+  scripts/prefs.py [--project <id>] get <provider>.<section>[.<key>]   prints the JSON value, or "unset"
+  scripts/prefs.py [--project <id>] set <provider>.<section>.<key> <json value or "ask">
+  scripts/prefs.py show                                                  prints the whole file
+
+A project's id is its repository's host and path, as in its remote URL:
+`github.com/<owner>/<repo>` or `git.drupalcode.org/project/<name>`. Its values,
+under `projects.<id>`, override the user's for that project only, e.g. to turn
+something off (`any.adr.enabled false`) for one module.
 
 The file is `$XDG_CONFIG_HOME/maintainer-skills/preferences.json` (default
 `~/.config/maintainer-skills/preferences.json`), shared by every skill that
@@ -40,37 +45,45 @@ def load():
         sys.exit(f"{p}: invalid JSON: {e}")
 
 
-def section(provider, name, defaults, prefs=None):
-    """Return defaults overlaid with the user's provider.name values.
+def section(provider, name, defaults, prefs=None, project=None):
+    """Return defaults overlaid with the user's provider.name values, then the project's.
 
-    "ask" keeps the default: the agent asks before running the script.
+    "ask" keeps the value underneath: the agent asks before running the script.
     Keys the defaults don't have are reported and ignored.
     """
-    values = (load() if prefs is None else prefs).get(provider, {}).get(name, {})
+    prefs = load() if prefs is None else prefs
+    layers = [prefs, prefs.get("projects", {}).get(project, {})] if project else [prefs]
     merged = dict(defaults)
-    for key, value in values.items():
-        if key not in defaults:
-            print(f"warning: unknown preference {provider}.{name}.{key} ignored", file=sys.stderr)
-        elif value != ASK:
-            merged[key] = value
+    for layer in layers:
+        for key, value in layer.get(provider, {}).get(name, {}).items():
+            if key not in defaults:
+                print(f"warning: unknown preference {provider}.{name}.{key} ignored", file=sys.stderr)
+            elif value != ASK:
+                merged[key] = value
     return merged
 
 
-def get(key, prefs):
-    value = prefs
-    for part in key.split("."):
-        if not isinstance(value, dict) or part not in value:
-            return None
-        value = value[part]
-    return value
+def get(key, prefs, project=None):
+    """Return the project's value for key if it has one, else the user's, else None."""
+    for root in ([prefs.get("projects", {}).get(project, {})] if project else []) + [prefs]:
+        value = root
+        for part in key.split("."):
+            if not isinstance(value, dict) or part not in value:
+                value = None
+                break
+            value = value[part]
+        if value is not None:
+            return value
+    return None
 
 
-def set_value(key, value):
+def set_value(key, value, project=None):
     parts = key.split(".")
     if len(parts) != 3 or not all(parts):
         sys.exit(f"key must be <provider>.<section>.<key>, got {key!r}")
     prefs = load()
-    prefs.setdefault(parts[0], {}).setdefault(parts[1], {})[parts[2]] = value
+    root = prefs.setdefault("projects", {}).setdefault(project, {}) if project else prefs
+    root.setdefault(parts[0], {}).setdefault(parts[1], {})[parts[2]] = value
     p = path()
     p.parent.mkdir(parents=True, exist_ok=True)
     # Write then rename, so a failed write never leaves a half-written file.
@@ -80,17 +93,20 @@ def set_value(key, value):
 
 
 def main(args):
+    project = None
+    if args[:1] == ["--project"] and len(args) > 1:
+        project, args = args[1], args[2:]
     if args[:1] == ["show"] and len(args) == 1:
         print(json.dumps(load(), indent=2, sort_keys=True))
     elif args[:1] == ["get"] and len(args) == 2:
-        value = get(args[1], load())
+        value = get(args[1], load(), project)
         print("unset" if value is None else json.dumps(value))
     elif args[:1] == ["set"] and len(args) == 3:
         try:
             value = json.loads(args[2])
         except json.JSONDecodeError:
             value = args[2]  # a bare string such as ask or America/Chicago
-        set_value(args[1], value)
+        set_value(args[1], value, project)
     else:
         sys.exit(__doc__)
 

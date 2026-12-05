@@ -6,7 +6,7 @@ Usage: scripts/github-audit.py owner/repo [owner/repo ...]
 Needs `gh` logged in to github.com, with admin access to each repository.
 Only reads; prints one line per deviation, or "consistent".
 
-The standard, as the constants below encode it:
+The standard, as `standard()` below encodes it:
 - Squash merges only, titled and described from the PR; branches deleted after
   merge; Wiki and Projects off.
 - Actions pinned to full commit SHAs; a read-only default token that can open
@@ -42,39 +42,53 @@ import re
 import subprocess
 import sys
 
+from types import SimpleNamespace
+
 from prefs import section
 
-REPO_SETTINGS = section("github", "repo", {
-    "allow_squash_merge": True,
-    "allow_merge_commit": False,
-    "allow_rebase_merge": False,
-    "squash_merge_commit_title": "PR_TITLE",
-    "squash_merge_commit_message": "PR_BODY",
-    "delete_branch_on_merge": True,
-    "has_wiki": False,
-    "has_projects": False,
-})
-ACTIONS = section("github", "actions", {"enabled": True, "sha_pinning_required": True})
-WORKFLOW = section("github", "workflow", {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": True})
-FORK_APPROVAL = section("github", "fork_pr", {"approval_policy": "first_time_contributors_new_to_github"})["approval_policy"]
-# The workflow that checks PR titles are Conventional Commits, and its job (the required check's name).
-TITLE_CHECK = section("github", "title_check", {"enabled": True, "workflow": "pr-title.yml", "job": "Conventional Commits"})
 # Repository admins (role 5) may bypass, but only when merging a PR, never by pushing.
 ADMIN_BYPASS = {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}
-MAIN_RULESET = section("github", "ruleset_main", {"admin_bypass": True})
-REQUIRED_CHECKS = section("github", "required_checks", {"strict_required_status_checks_policy": False})
-CODEOWNERS = section("github", "codeowners", {"enabled": True})
 ACTIONS_APP = 15368
-PR_PARAMS = section("github", "ruleset_pull_request", {
-    "required_approving_review_count": 1,
-    "dismiss_stale_reviews_on_push": False,
-    # Code owner review needs a CODEOWNERS file, so it follows that preference unless set.
-    "require_code_owner_review": CODEOWNERS["enabled"],
-    "require_last_push_approval": False,
-    "required_review_thread_resolution": True,
-    "allowed_merge_methods": ["squash"],
-})
 MAJOR_BRANCH = re.compile(r"^\d+\.x$")
+
+
+def standard(repo):
+    """Return the settings to check: the defaults, with the user's preferences for this repository."""
+    def pref(name, defaults):
+        return section("github", name, defaults, project=f"github.com/{repo}")
+
+    codeowners = pref("codeowners", {"enabled": True})
+    return SimpleNamespace(
+        REPO_SETTINGS=pref("repo", {
+            "allow_squash_merge": True,
+            "allow_merge_commit": False,
+            "allow_rebase_merge": False,
+            "squash_merge_commit_title": "PR_TITLE",
+            "squash_merge_commit_message": "PR_BODY",
+            "delete_branch_on_merge": True,
+            "has_wiki": False,
+            "has_projects": False,
+        }),
+        ACTIONS=pref("actions", {"enabled": True, "sha_pinning_required": True}),
+        WORKFLOW=pref("workflow", {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": True}),
+        FORK_APPROVAL=pref("fork_pr", {"approval_policy": "first_time_contributors_new_to_github"})["approval_policy"],
+        # The workflow that checks PR titles are Conventional Commits, and its job (the required check's name).
+        TITLE_CHECK=pref("title_check", {"enabled": True, "workflow": "pr-title.yml", "job": "Conventional Commits"}),
+        MAIN_RULESET=pref("ruleset_main", {"admin_bypass": True}),
+        REQUIRED_CHECKS=pref("required_checks", {"strict_required_status_checks_policy": False}),
+        CODEOWNERS=codeowners,
+        # Not `*.x`, which also matches release-please's `release-please--branches--1.x`.
+        RELEASE_BRANCHES=pref("release_branches", {"enabled": True, "pattern": "[0-9]*.x"}),
+        PR_PARAMS=pref("ruleset_pull_request", {
+            "required_approving_review_count": 1,
+            "dismiss_stale_reviews_on_push": False,
+            # Code owner review needs a CODEOWNERS file, so it follows that preference unless set.
+            "require_code_owner_review": codeowners["enabled"],
+            "require_last_push_approval": False,
+            "required_review_thread_resolution": True,
+            "allowed_merge_methods": ["squash"],
+        }),
+    )
 
 
 def gh(path):
@@ -96,16 +110,17 @@ def compare(prefix, actual, expected, out):
 
 
 def audit(repo):
+    s = standard(repo)
     out = []
     info = gh(f"repos/{repo}")
     default = info["default_branch"]
-    compare("setting ", info, REPO_SETTINGS, out)
-    compare("actions ", gh(f"repos/{repo}/actions/permissions"), ACTIONS, out)
-    compare("workflow token ", gh(f"repos/{repo}/actions/permissions/workflow"), WORKFLOW, out)
+    compare("setting ", info, s.REPO_SETTINGS, out)
+    compare("actions ", gh(f"repos/{repo}/actions/permissions"), s.ACTIONS, out)
+    compare("workflow token ", gh(f"repos/{repo}/actions/permissions/workflow"), s.WORKFLOW, out)
     # Private repos have a different fork PR setting; this one applies to public repos only.
     fork = {} if info["private"] else gh(f"repos/{repo}/actions/permissions/fork-pr-contributor-approval") or {}
-    if not info["private"] and fork.get("approval_policy") != FORK_APPROVAL:
-        out.append(f"fork PR approval is {fork.get('approval_policy')!r}, expected {FORK_APPROVAL!r}")
+    if not info["private"] and fork.get("approval_policy") != s.FORK_APPROVAL:
+        out.append(f"fork PR approval is {fork.get('approval_policy')!r}, expected {s.FORK_APPROVAL!r}")
 
     # Renovate opens security PRs from Dependabot alerts; Dependabot's own security PRs would duplicate them.
     renovate = gh(f"repos/{repo}/contents/renovate.json?ref={default}")
@@ -121,6 +136,7 @@ def audit(repo):
 
     branches = [b["name"] for b in gh(f"repos/{repo}/branches?per_page=100")]
     majors = [b for b in branches if MAJOR_BRANCH.match(b)]
+    release_ref = f"refs/heads/{s.RELEASE_BRANCHES['pattern']}"
     for b in [default] + majors:
         if gh(f"repos/{repo}/branches/{b}/protection") is not None:
             out.append(f"{b}: has classic branch protection")
@@ -132,7 +148,13 @@ def audit(repo):
         if rs["enforcement"] != "active":
             out.append(f"ruleset {rs['name']}: enforcement is {rs['enforcement']}")
         # Only `main` may let admins skip review (merging through a PR), so a sole code owner can merge their own PRs.
-        allowed = [ADMIN_BYPASS] if rs["name"] == "main" and MAIN_RULESET["admin_bypass"] else []
+        # `release-branches` lets only admins create release branches, so its bypass is always.
+        if rs["name"] == "main":
+            allowed = [ADMIN_BYPASS] if s.MAIN_RULESET["admin_bypass"] else []
+        elif rs["name"] == "release-branches" and s.RELEASE_BRANCHES["enabled"]:
+            allowed = [{**ADMIN_BYPASS, "bypass_mode": "always"}]
+        else:
+            allowed = []
         bypass = [{k: a.get(k) for k in ADMIN_BYPASS} for a in rs.get("bypass_actors") or []]
         if bypass != allowed:
             out.append(f"ruleset {rs['name']}: bypass list is {bypass}, expected {allowed}")
@@ -140,7 +162,7 @@ def audit(repo):
             if rule["type"] == "required_status_checks":
                 p = rule["parameters"]
                 strict = bool(p.get("strict_required_status_checks_policy"))
-                if strict != REQUIRED_CHECKS["strict_required_status_checks_policy"]:
+                if strict != s.REQUIRED_CHECKS["strict_required_status_checks_policy"]:
                     out.append(f"ruleset {rs['name']}: strict_required_status_checks_policy is {strict}, expected {not strict}")
                 for c in p["required_status_checks"]:
                     if c.get("integration_id") != ACTIONS_APP:
@@ -151,7 +173,8 @@ def audit(repo):
         out.append("no 'main' ruleset")
     else:
         include = main["conditions"]["ref_name"]["include"]
-        want_include = ["~DEFAULT_BRANCH"] + (["refs/heads/*.x"] if majors else [])
+        # Release branches are covered before the first one exists, so a new one needs no settings change.
+        want_include = ["~DEFAULT_BRANCH"] + ([release_ref] if s.RELEASE_BRANCHES["enabled"] else [])
         if sorted(include) != sorted(want_include):
             out.append(f"ruleset main: applies to {include}, expected {want_include}")
         types = {r["type"]: r for r in main["rules"]}
@@ -159,7 +182,7 @@ def audit(repo):
             if t not in types:
                 out.append(f"ruleset main: missing rule {t}")
         if "pull_request" in types:
-            compare("ruleset main pull_request ", types["pull_request"]["parameters"], PR_PARAMS, out)
+            compare("ruleset main pull_request ", types["pull_request"]["parameters"], s.PR_PARAMS, out)
         if "required_status_checks" in types:
             out.append("ruleset main: has required checks, which its bypass skips; move them to a ci ruleset")
         extra = set(types) - {"deletion", "non_fast_forward", "pull_request", "required_status_checks"}
@@ -167,20 +190,32 @@ def audit(repo):
             out.append(f"ruleset main: extra rules {sorted(extra)}")
     # Code owner review needs a CODEOWNERS file; GitHub reads `.github/` first.
     # With CODEOWNERS off, leave any existing file alone.
-    if CODEOWNERS["enabled"]:
+    if s.CODEOWNERS["enabled"]:
         me = gh("user")["login"]
         owners = gh(f"repos/{repo}/contents/.github/CODEOWNERS?ref={default}")
         if not owners:
             out.append(f"CODEOWNERS: no .github/CODEOWNERS on {default}")
         elif f"@{me}".lower() not in base64.b64decode(owners["content"]).decode().lower():
             out.append(f"CODEOWNERS: doesn't name @{me}")
+    if s.RELEASE_BRANCHES["enabled"]:
+        rb = rulesets.get("release-branches")
+        if not rb:
+            out.append(f"no 'release-branches' ruleset limiting who can create {release_ref}")
+        else:
+            if rb["conditions"]["ref_name"]["include"] != [release_ref]:
+                out.append(f"ruleset release-branches: applies to {rb['conditions']['ref_name']['include']}, expected [{release_ref!r}]")
+            if "creation" not in {r["type"] for r in rb["rules"]}:
+                out.append("ruleset release-branches: missing rule creation")
+    names = "main, ci, ci-<branch>" + (", release-branches" if s.RELEASE_BRANCHES["enabled"] else "")
     for name in rulesets:
+        if name == "release-branches" and s.RELEASE_BRANCHES["enabled"]:
+            continue
         if name != "main" and not (name == "ci" or name.startswith("ci-")):
-            out.append(f"ruleset {name}: not a standard name (main, ci, ci-<branch>)")
+            out.append(f"ruleset {name}: not a standard name ({names})")
 
     # Every required check must be reported by the branch it applies to.
-    wf_file, job = TITLE_CHECK["workflow"], TITLE_CHECK["job"]
-    for b in [default] + majors if TITLE_CHECK["enabled"] else []:
+    wf_file, job = s.TITLE_CHECK["workflow"], s.TITLE_CHECK["job"]
+    for b in [default] + majors if s.TITLE_CHECK["enabled"] else []:
         rules = gh(f"repos/{repo}/rules/branches/{b}") or []
         required = {c["context"] for r in rules if r["type"] == "required_status_checks"
                     for c in r["parameters"]["required_status_checks"]}

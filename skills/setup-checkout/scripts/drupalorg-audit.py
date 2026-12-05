@@ -32,37 +32,48 @@ import sys
 import zlib
 from urllib.parse import quote
 
+from types import SimpleNamespace
+
 from prefs import section
 
 HOST = "git.drupalcode.org"
-SETTINGS = section("gitlab", "project", {
-    "only_allow_merge_if_all_discussions_are_resolved": True,
-    "merge_trains_enabled": False,
-    "merge_request_title_regex": r"^(feat|fix|docs|test|refactor|chore|ci|build|perf|revert)(\([^)]+\))?!?: .+",
-    "merge_request_title_regex_description": 'Use a Conventional Commit title, e.g. "fix: #1234567 Prevent duplicate log messages"',
-})
-APPROVALS = section("gitlab", "approvals", {"merge_requests_author_approval": True})
-# Weekly schedules run in a window starting Sunday 22:00 (cron weekday 0), for 8 hours.
-# cron_timezone isn't checked here; the agent uses it when creating a schedule.
-SCHEDULE = section("gitlab", "schedule", {"enabled": True, "window_start": [0, 22], "window_hours": 8, "cron_timezone": None})
-CODEOWNERS = section("gitlab", "codeowners", {"enabled": False})
-
-START_MINUTE = SCHEDULE["window_start"][1] * 60
-WINDOW_MINUTES = SCHEDULE["window_hours"] * 60
-SCHEDULE_DAYS = {str((SCHEDULE["window_start"][0] + m // (24 * 60)) % 7)
-                 for m in range(START_MINUTE, START_MINUTE + WINDOW_MINUTES, 60)}
-if "0" in SCHEDULE_DAYS:
-    SCHEDULE_DAYS.add("7")  # cron accepts 7 for Sunday too
 
 
-def cron(name, branch):
+def standard(name):
+    """Return the settings to check: the defaults, with the user's preferences for this project."""
+    def pref(section_name, defaults):
+        return section("gitlab", section_name, defaults, project=f"{HOST}/project/{name}")
+
+    # Weekly schedules run in a window starting Sunday 22:00 (cron weekday 0), for 8 hours.
+    # cron_timezone isn't checked here; the agent uses it when creating a schedule.
+    schedule = pref("schedule", {"enabled": True, "window_start": [0, 22], "window_hours": 8, "cron_timezone": None})
+    start, minutes = schedule["window_start"][1] * 60, schedule["window_hours"] * 60
+    days = {str((schedule["window_start"][0] + m // (24 * 60)) % 7) for m in range(start, start + minutes, 60)}
+    if "0" in days:
+        days.add("7")  # cron accepts 7 for Sunday too
+    return SimpleNamespace(
+        SETTINGS=pref("project", {
+            "only_allow_merge_if_all_discussions_are_resolved": True,
+            "merge_trains_enabled": False,
+            "merge_request_title_regex": r"^(feat|fix|docs|test|refactor|chore|ci|build|perf|revert)(\([^)]+\))?!?: .+",
+            "merge_request_title_regex_description": 'Use a Conventional Commit title, e.g. "fix: #1234567 Prevent duplicate log messages"',
+        }),
+        APPROVALS=pref("approvals", {"merge_requests_author_approval": True}),
+        SCHEDULE=schedule,
+        SCHEDULE_DAYS=days,
+        CODEOWNERS=pref("codeowners", {"enabled": False}),
+    )
+
+
+def cron(s, name, branch):
     """Return a weekly cron time in the window, stable for each project and branch.
 
     Spreading schedules out keeps them from all hitting drupal.org's runners at
     once, and a hash rather than random gives the same answer on every audit.
     """
-    offset = START_MINUTE + zlib.crc32(f"{name}:{branch}".encode()) % WINDOW_MINUTES
-    day = (SCHEDULE["window_start"][0] + offset // (24 * 60)) % 7
+    start = s.SCHEDULE["window_start"][1] * 60
+    offset = start + zlib.crc32(f"{name}:{branch}".encode()) % (s.SCHEDULE["window_hours"] * 60)
+    day = (s.SCHEDULE["window_start"][0] + offset // (24 * 60)) % 7
     return f"{offset % 60} {offset // 60 % 24} * * {day}"
 
 
@@ -101,13 +112,14 @@ def check(p):
     """Yield one line per deviation from the standard."""
     name, pid = p["path"], quote(f"project/{p['path']}", safe="")
     url = f"https://{HOST}/project/{name}/-/settings"
-    for key, want in SETTINGS.items():
-        if key == "merge_request_title_regex_description" and SETTINGS["merge_request_title_regex"] is None:
+    std = standard(name)
+    for key, want in std.SETTINGS.items():
+        if key == "merge_request_title_regex_description" and std.SETTINGS["merge_request_title_regex"] is None:
             continue  # no title format, so no description to check
         if p.get(key) != want:
             yield f"{key} is {p.get(key)!r}, want {want!r}: {url}/merge_requests"
     approvals = glab(f"projects/{pid}/approvals")
-    for key, want in APPROVALS.items():
+    for key, want in std.APPROVALS.items():
         if approvals.get(key) != want:
             yield f"{key} is {approvals.get(key)!r}, want {want!r}: {url}/merge_requests"
     if not p.get("issues_enabled"):
@@ -122,20 +134,20 @@ def check(p):
         for s in page:
             if s["active"]:
                 scheduled[s["ref"].removeprefix("refs/heads/")] = s["cron"]
-    for b in sorted({branch} | {n for n in protected if "*" not in n}) if SCHEDULE["enabled"] else []:
+    for b in sorted({branch} | {n for n in protected if "*" not in n}) if std.SCHEDULE["enabled"] else []:
         if b not in scheduled:
-            yield f"{b} has no active pipeline schedule, suggest '{cron(name, b)}': {schedules_url}"
-        elif scheduled[b].split()[4] not in SCHEDULE_DAYS:
-            yield f"{b}'s schedule '{scheduled[b]}' isn't in the weekly window, suggest '{cron(name, b)}': {schedules_url}"
+            yield f"{b} has no active pipeline schedule, suggest '{cron(std, name, b)}': {schedules_url}"
+        elif scheduled[b].split()[4] not in std.SCHEDULE_DAYS:
+            yield f"{b}'s schedule '{scheduled[b]}' isn't in the weekly window, suggest '{cron(std, name, b)}': {schedules_url}"
 
     if branch not in protected:
         yield f"default branch {branch} isn't protected: {url}/repository"
     # Code owner approval does nothing on a branch without CODEOWNERS.
     for b in sorted({branch} | {n for n in protected if "*" not in n}):
         found = glab(f"projects/{pid}/repository/files/CODEOWNERS/raw?ref={quote(b, safe='')}", missing_ok=True, raw=True) is not None
-        if found and not CODEOWNERS["enabled"]:
+        if found and not std.CODEOWNERS["enabled"]:
             yield f"CODEOWNERS at the root of {b}: remove it in a merge request"
-        elif not found and CODEOWNERS["enabled"]:
+        elif not found and std.CODEOWNERS["enabled"]:
             yield f"no CODEOWNERS at the root of {b}: add one in a merge request"
 
 

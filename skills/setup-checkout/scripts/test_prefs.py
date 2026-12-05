@@ -33,6 +33,18 @@ with tempfile.TemporaryDirectory() as d:
     assert merged == {"merge_trains_enabled": True, "x": 1}, merged
     assert "gitlab.project.typo" in err.getvalue()
 
+    # A project's values override the user's for that project only; get falls back to the user's.
+    pid = "git.drupalcode.org/project/example"
+    prefs.main(["--project", pid, "set", "gitlab.project.x", "2"])
+    with redirect_stderr(io.StringIO()):
+        assert prefs.section("gitlab", "project", defaults, project=pid)["x"] == 2
+        assert prefs.section("gitlab", "project", defaults)["x"] == 1
+        assert prefs.section("gitlab", "project", defaults, project="other")["x"] == 1
+    p = prefs.load()
+    assert prefs.get("gitlab.project.x", p, pid) == 2
+    assert prefs.get("gitlab.project.merge_trains_enabled", p, pid) is True
+    assert prefs.get("gitlab.project.x", p) == "ask"
+
     # Bad keys and invalid JSON stop instead of guessing.
     for bad in (["set", "gitlab.project", "1"], ["set", "a..b", "1"]):
         try:
