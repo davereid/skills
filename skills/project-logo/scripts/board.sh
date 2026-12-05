@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds a comparison board: board.sh <out.png> "<label>=<image.png>" ...
-# Each idea at 300 px with its label, then 64 px thumbnails on light and dark.
+# Each idea at 300 px with its label, then 64 px and 32 px thumbnails on light and dark.
 set -eu
 out=$1
 shift
@@ -30,6 +30,9 @@ for arg in "$@"; do
   magick "$img" -resize 64x64 "$work/t.png"
   magick -size 96x96 xc:white "$work/t.png" -gravity center -composite "$work/thumb-$i-a.png"
   magick -size 96x96 xc:'#1e1e1e' "$work/t.png" -gravity center -composite "$work/thumb-$i-b.png"
+  magick "$img" -resize 32x32 "$work/s.png"
+  magick -size 48x48 xc:white "$work/s.png" -gravity center -composite "$work/small-$i-a.png"
+  magick -size 48x48 xc:"#1e1e1e" "$work/s.png" -gravity center -composite "$work/small-$i-b.png"
 done
 
 set --
@@ -45,5 +48,6 @@ else
   montage "$@" -tile "${i}x1" -geometry 300x300+16+16 "$work/full.png"
 fi
 montage "$work"/thumb-*.png -tile "$((i * 2))x1" -geometry +24+8 "$work/thumbs.png"
-magick "$work/full.png" "$work/thumbs.png" -background white -gravity center -append "$out"
+montage "$work"/small-*.png -tile "$((i * 2))x1" -geometry +48+8 "$work/smalls.png"
+magick "$work/full.png" "$work/thumbs.png" "$work/smalls.png" -background white -gravity center -append "$out"
 echo "Board: $out"

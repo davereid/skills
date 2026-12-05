@@ -20,7 +20,7 @@ The `scripts/` and `references/` paths are in this skill's own directory. Run th
 ## Rules for every logo
 
 - A square SVG, `viewBox="0 0 512 512"`, with a solid, colored background filling the square, and the symbol inside it with about 64 px of margin. A colored square reads the same on light and dark pages, where transparent logos with dark parts disappear and white squares stand out as blocks.
-- A simple symbol for what the project does, such as a megaphone for announcements. Flat shapes, a few colors, and strokes thick enough to survive at 64 px.
+- A simple symbol for what the project does, such as a megaphone for announcements. Flat shapes, a few colors, and strokes thick enough to survive at 32 px, the size of browser tabs and small avatars.
 - No text or project name: it can't be read at thumbnail size, and logo guidelines such as drupal.org's discourage it.
 - No rounded corners on the background when the destination rounds them itself (see the destination).
 - Don't copy another project's logo, a trademark, or a specific artist's style.
@@ -47,7 +47,7 @@ sh scripts/render.sh <idea>.svg <idea>.png 512
 sh scripts/board.sh board.png "A: calendar with play=a.png" "B: clock with bolt=b.png" ...
 ```
 
-The board shows each idea at full size with its label, and as 64 px thumbnails on a light and a dark background. Look at it yourself before showing it, and fix anything cut off, unreadable at 64 px, or lost against either background. Then show it to the user (open it, or give its full path) and describe each idea in a line: what it shows, and its strengths and weaknesses at small size.
+The board shows each idea at full size with its label, and as 64 px and 32 px thumbnails on a light and a dark background. Look at it yourself before showing it, and fix anything cut off, unreadable at 32 px, or lost against either background. Then show it to the user (open it, or give its full path) and describe each idea in a line: what it shows, and its strengths and weaknesses at small size.
 
 Ask which to take further, with your tool's multiple-choice prompt if it has one. If the user turns the whole round down, draw a fresh board of six to nine different ideas, from concepts not tried yet, rather than variations of the same ones.
 
