@@ -43,7 +43,7 @@ Ask these together, since they depend on each other. Before saving, check the co
 | `any.titles.conventional_commits` | Write PR and MR titles (and so the squash commits) as [Conventional Commits](https://www.conventionalcommits.org/)? Prose-only: when `true`, the project's `AGENTS.md` gets a section saying so, as `best-practices.md` describes. | `true`, `false` |
 | `gitlab.project.merge_request_title_regex` | Enforce the title format in GitLab's settings? | The Conventional Commits regex in `scripts/drupalorg-audit.py`, or none (`null`). Ask only when `any.titles.conventional_commits` is `true`. |
 | `github.title_check.enabled` | Enforce the title format on GitHub with a workflow and a required check? | `true`, `false`. Ask only when `any.titles.conventional_commits` is `true`. |
-| `github.title_check.workflow` and `job` | Which workflow file and job check titles? The job's name is the required check's name. | `pr-title.yml` and `Conventional Commits`, or the user's own, e.g. `conventional-commits.yml` and `PR title`. |
+| `github.title_check.workflow` and `job` | Which workflow file and job check titles? The job's name is the required check's name. | `conventional-commits.yml` and `PR title`, or the user's own. |
 | `any.branches.pattern` | How should branches be named? Prose-only. | `<type>/<issue>-<short-description>` with the title's Conventional Commits type, or none. drupal.org issue forks keep `<issue>-<slug>`. |
 
 

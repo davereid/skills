@@ -28,10 +28,10 @@ The standard, as `standard()` below encodes it:
   list, so a bypassed review still needs passing jobs: from GitHub Actions,
   without requiring branches to be up to date (auto-merge never updates a
   branch, and personal accounts have no merge queue), and including
-  "Conventional Commits" on every checked branch. No classic branch protection.
+  the title check ("PR title") on every checked branch. No classic branch protection.
 - Every checked branch has the title check workflow (TITLE_CHECK; by default
-  `.github/workflows/pr-title.yml`) with a job named
-  "Conventional Commits" and no filters on `pull_request`.
+  `.github/workflows/conventional-commits.yml`) with a job named
+  "PR title" and no filters on `pull_request`.
 
 These are defaults: the user's preferences file overrides them (`prefs.py`,
 github.* sections named below).
@@ -73,7 +73,7 @@ def standard(repo):
         WORKFLOW=pref("workflow", {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": True}),
         FORK_APPROVAL=pref("fork_pr", {"approval_policy": "first_time_contributors_new_to_github"})["approval_policy"],
         # The workflow that checks PR titles are Conventional Commits, and its job (the required check's name).
-        TITLE_CHECK=pref("title_check", {"enabled": True, "workflow": "pr-title.yml", "job": "Conventional Commits"}),
+        TITLE_CHECK=pref("title_check", {"enabled": True, "workflow": "conventional-commits.yml", "job": "PR title"}),
         MAIN_RULESET=pref("ruleset_main", {"admin_bypass": True}),
         REQUIRED_CHECKS=pref("required_checks", {"strict_required_status_checks_policy": False}),
         CODEOWNERS=codeowners,
@@ -126,7 +126,7 @@ def audit(repo):
     renovate = gh(f"repos/{repo}/contents/renovate.json?ref={default}")
     if renovate:
         config = json.loads(base64.b64decode(renovate["content"]))
-        # Without it, Renovate's titles fail the required "Conventional Commits" check.
+        # Without it, Renovate's titles fail the required title check.
         if ":semanticCommits" not in config.get("extends", []) and config.get("semanticCommits") != "enabled":
             out.append("renovate.json doesn't extend ':semanticCommits', so its PR titles fail the Conventional Commits check")
         if gh(f"repos/{repo}/vulnerability-alerts") is None:
