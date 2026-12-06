@@ -114,8 +114,10 @@ def check(p):
     url = f"https://{HOST}/project/{name}/-/settings"
     std = standard(name)
     for key, want in std.SETTINGS.items():
-        if key == "merge_request_title_regex_description" and std.SETTINGS["merge_request_title_regex"] is None:
+        if key == "merge_request_title_regex_description" and not std.SETTINGS["merge_request_title_regex"]:
             continue  # no title format, so no description to check
+        if key == "merge_request_title_regex" and not want and not p.get(key):
+            continue  # "" in TOML (which has no null) and GitLab's null both mean no format
         if p.get(key) != want:
             yield f"{key} is {p.get(key)!r}, want {want!r}: {url}/merge_requests"
     approvals = glab(f"projects/{pid}/approvals")

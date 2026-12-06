@@ -1,10 +1,10 @@
 # Preferences
 
-The choices `setup-checkout` makes for a project, which the user can set once instead of answering every time. Answers are saved in `~/.config/maintainer-skills/preferences.json` (or under `$XDG_CONFIG_HOME`), a file other maintainer skills share. Read and write it only with `scripts/prefs.py`:
+The choices `setup-checkout` makes for a project, which the user can set once instead of answering every time. Answers are saved in `~/.config/maintainer-skills/preferences.toml` (or under `$XDG_CONFIG_HOME`), a file other maintainer skills share:
 
-- `scripts/prefs.py get github.repo.allow_rebase_merge` prints the value, or `unset`.
-- `scripts/prefs.py set github.repo.allow_rebase_merge true` saves one. Values are JSON (`true`, `0`, `"text"`, `["squash"]`), and a bare word is saved as a string.
-- `scripts/prefs.py show` prints the whole file.
+- `scripts/prefs.py get github.repo.allow_rebase_merge` prints the value, or `unset`. `scripts/prefs.py show` prints the whole file, and `scripts/prefs.py path` its path. Reading the file needs Python 3.11 or later.
+- To save an answer, edit the file: the key `github.repo.allow_rebase_merge` is `allow_rebase_merge = true` under a `[github.repo]` table. Keep the file's comments, and create it if it doesn't exist. Then run `scripts/prefs.py show` to check it still parses.
+- An answer for one project goes under that project's table, e.g. `[projects."github.com/owner/repo".github.repo]`.
 
 
 ## How to ask
@@ -15,7 +15,7 @@ Before comparing the project with a group below, read each of its keys:
 - **`ask`:** ask every time, with the recommended option first. Don't save the answer.
 - **`unset`:** ask, with the recommended option first. Then offer to save the answers as preferences, for all the questions at once.
 
-Read each key for the project being set up: `scripts/prefs.py --project <id> get <key>` returns the project's own value if it has one, and the user's otherwise. The project's id is its repository's host and path, from `git remote get-url origin`: `github.com/<owner>/<repo>` or `git.drupalcode.org/project/<name>`. When asking, offer to save each answer for all projects or for this project only (`--project <id> set`). Saving for this project only is how a project opts out of something the user otherwise wants, such as ADRs or weekly schedules.
+Read each key for the project being set up: `scripts/prefs.py --project <id> get <key>` returns the project's own value if it has one, and the user's otherwise. The project's id is its repository's host and path, from `git remote get-url origin`: `github.com/<owner>/<repo>` or `git.drupalcode.org/project/<name>`. When asking, offer to save each answer for all projects or for this project only. Saving for this project only is how a project opts out of something the user otherwise wants, such as ADRs or weekly schedules.
 
 Ask a group's questions together, in one prompt where the agent has an interactive question tool (most take up to four questions at a time), rather than one at a time. Each question names the setting and what it changes, so it can be answered without reading this file. The audit scripts read the same keys, so save the answers before running them; an answer that wasn't saved has to be applied by hand when reading the script's output.
 
@@ -41,7 +41,7 @@ Ask these together, since they depend on each other. Before saving, check the co
 | Key | Question | Options (recommended first) |
 |---|---|---|
 | `any.titles.conventional_commits` | Write PR and MR titles (and so the squash commits) as [Conventional Commits](https://www.conventionalcommits.org/)? Prose-only: when `true`, the project's `AGENTS.md` gets a section saying so, as `best-practices.md` describes. | `true`, `false` |
-| `gitlab.project.merge_request_title_regex` | Enforce the title format in GitLab's settings? | The Conventional Commits regex in `scripts/drupalorg-audit.py`, or none (`null`). Ask only when `any.titles.conventional_commits` is `true`. |
+| `gitlab.project.merge_request_title_regex` | Enforce the title format in GitLab's settings? | The Conventional Commits regex in `scripts/drupalorg-audit.py`, or none (`""`). Ask only when `any.titles.conventional_commits` is `true`. |
 | `github.title_check.enabled` | Enforce the title format on GitHub with a workflow and a required check? | `true`, `false`. Ask only when `any.titles.conventional_commits` is `true`. |
 | `github.title_check.workflow` and `job` | Which workflow file and job check titles? The job's name is the required check's name. | `conventional-commits.yml` and `PR title`, or the user's own. |
 | `any.branches.pattern` | How should branches be named? Prose-only. | `<type>/<issue>-<short-description>` with the title's Conventional Commits type, or none. drupal.org issue forks keep `<issue>-<slug>`. |
@@ -75,7 +75,7 @@ These are prose-only: no script reads them. Compare `.gitlab-ci.yml` with them a
 | Key | Question | Options (recommended first) |
 |---|---|---|
 | `drupalorg.ci.test_other_versions` | Which other core and PHP versions should CI test? | `["previous_minor", "next_minor", "next_major", "max_php"]`, plus `previous_major` when `core_version_requirement` allows it. Each sets `OPT_IN_TEST_<NAME>: 1` and `_AUTORUN_<NAME>: 'all'`. |
-| `drupalorg.ci.cspell_dictionary` | Where should project words for spell checking go? | `.cspell-words.txt`, or inline in `_CSPELL_WORDS` (`null`). |
+| `drupalorg.ci.cspell_dictionary` | Where should project words for spell checking go? | `.cspell-words.txt`, or inline in `_CSPELL_WORDS` (`""`). |
 
 
 ## GitHub Actions and dependencies

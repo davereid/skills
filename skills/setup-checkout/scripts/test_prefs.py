@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Checks prefs.py. Run: python3 test_prefs.py"""
+"""Checks prefs.py. Run: python3 test_prefs.py (Python 3.11 or later)"""
 
-import io, json, os, sys, tempfile
-from contextlib import redirect_stderr
+import io, os, sys, tempfile
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -15,47 +15,48 @@ with tempfile.TemporaryDirectory() as d:
     # No file: defaults, and get reports unset.
     assert prefs.load() == {}
     assert prefs.section("gitlab", "project", defaults) == defaults
-    assert prefs.get("gitlab.project.x", {}) is None
+    out = io.StringIO()
+    with redirect_stdout(out):
+        prefs.main(["get", "gitlab.project.x"])
+    assert out.getvalue() == "unset\n"
 
-    # set creates the file; JSON values are parsed, bare strings kept.
-    prefs.main(["set", "gitlab.project.merge_trains_enabled", "true"])
-    prefs.main(["set", "gitlab.project.x", "ask"])
-    prefs.main(["set", "any.maintainer.timezone", "America/Chicago"])
-    saved = json.loads(prefs.path().read_text())
-    assert saved["gitlab"]["project"] == {"merge_trains_enabled": True, "x": "ask"}
-    assert saved["any"]["maintainer"]["timezone"] == "America/Chicago"
+    prefs.path().parent.mkdir(parents=True)
+    prefs.path().write_text("""
+# Comments are fine: the file is edited by hand.
+[gitlab.project]
+merge_trains_enabled = true
+x = "ask"
+typo = 1
+
+[any.maintainer]
+timezone = "America/Chicago"
+
+[projects."git.drupalcode.org/project/example".gitlab.project]
+x = 2
+""")
 
     # Overlay: user value wins, "ask" keeps the default, unknown keys warn and are ignored.
-    prefs.main(["set", "gitlab.project.typo", "1"])
     err = io.StringIO()
     with redirect_stderr(err):
-        merged = prefs.section("gitlab", "project", defaults)
-    assert merged == {"merge_trains_enabled": True, "x": 1}, merged
+        assert prefs.section("gitlab", "project", defaults) == {"merge_trains_enabled": True, "x": 1}
+        # A project's values override the user's for that project only.
+        pid = "git.drupalcode.org/project/example"
+        assert prefs.section("gitlab", "project", defaults, project=pid)["x"] == 2
+        assert prefs.section("gitlab", "project", defaults, project="other")["x"] == 1
     assert "gitlab.project.typo" in err.getvalue()
 
-    # A project's values override the user's for that project only; get falls back to the user's.
-    pid = "git.drupalcode.org/project/example"
-    prefs.main(["--project", pid, "set", "gitlab.project.x", "2"])
-    with redirect_stderr(io.StringIO()):
-        assert prefs.section("gitlab", "project", defaults, project=pid)["x"] == 2
-        assert prefs.section("gitlab", "project", defaults)["x"] == 1
-        assert prefs.section("gitlab", "project", defaults, project="other")["x"] == 1
+    # get: the project's value, else the user's.
     p = prefs.load()
     assert prefs.get("gitlab.project.x", p, pid) == 2
     assert prefs.get("gitlab.project.merge_trains_enabled", p, pid) is True
     assert prefs.get("gitlab.project.x", p) == "ask"
+    assert prefs.get("any.maintainer.timezone", p) == "America/Chicago"
 
-    # Bad keys and invalid JSON stop instead of guessing.
-    for bad in (["set", "gitlab.project", "1"], ["set", "a..b", "1"]):
-        try:
-            prefs.main(bad)
-            raise AssertionError(f"{bad} should fail")
-        except SystemExit:
-            pass
-    prefs.path().write_text("{not json")
+    # Invalid TOML stops instead of guessing.
+    prefs.path().write_text("[not toml")
     try:
         prefs.load()
-        raise AssertionError("invalid JSON should fail")
+        raise AssertionError("invalid TOML should fail")
     except SystemExit:
         pass
 
