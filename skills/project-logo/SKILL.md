@@ -9,11 +9,14 @@ Designs a logo for a software project: draws a few ideas as SVG, shows them side
 
 Arguments (optional): the project's directory, and a destination from [references/destinations.md](references/destinations.md). Defaults: the current directory, and the destination its host suggests (a drupal.org project gets Project Browser).
 
+The user can save a color scheme for all their logos, and how many ideas to start with, as [preferences](references/preferences.md). Read them before drawing (`scripts/prefs.py --project <id> get any.branding`, and `any.logo`).
+
 ## Requirements
 
 - An SVG renderer: `rsvg-convert` (librsvg, best), or a Chromium-based browser (Chrome, Edge, Chromium) that runs headless, or ImageMagick as a last resort, which renders SVG poorly without librsvg.
 - ImageMagick (`magick` and `montage`) for comparison boards.
 - Optional: `pngquant` for smaller PNGs. ImageMagick is the fallback.
+- Python 3.11 or later, only to read a saved preferences file.
 
 The `scripts/` and `references/` paths are in this skill's own directory. Run the scripts with `sh`. Keep work files in a temporary directory outside the project (your tool's scratch directory, or `mktemp -d`), and write only the final files into the project.
 
@@ -33,7 +36,7 @@ If the user already has ideas, such as earlier drawings, start from them: includ
 
 ## 2. Draw a first round
 
-Draw two or three ideas, each from a different concept, as SVG files following the rules. Give each a letter and a two- to four-word name, such as "A: calendar with play".
+Draw three ideas (or `any.logo.first_round_ideas`), each from a different concept, as SVG files following the rules, in the colors from `any.branding` when they're set. Give each a letter and a two- to four-word name, such as "A: calendar with play".
 
 Render each to a 512 px PNG:
 
