@@ -29,8 +29,8 @@ The machine name (short name) uses lowercase letters, numbers and underscores. C
 
 - `<name>.info.yml`: `core_version_requirement` set to the lowest core the project and its dependencies support (a dependency that requires Drupal 11.3 sets the floor), and its dependencies as `project:module`.
 - `composer.json`: `drupal/<name>`, type and license; dependencies in `require` only when a version is needed, and in `require-dev` for CI, which ignores `.info.yml`.
-- `.gitlab-ci.yml`, from drupal.org's [current template](https://git.drupalcode.org/project/gitlab_templates/-/raw/default-ref/gitlab-ci/template.gitlab-ci.yml), testing only the core versions the project supports.
-- `phpstan.neon`, and a spelling dictionary if the project needs one.
+- `.gitlab-ci.yml`, from drupal.org's [current template](https://git.drupalcode.org/project/gitlab_templates/-/raw/default-ref/gitlab-ci/template.gitlab-ci.yml), testing only the core versions the project supports, plus the other versions in the `drupalorg.ci.test_other_versions` preference.
+- `phpstan.neon`, and a spelling dictionary if the project needs one, where the `drupalorg.ci.cspell_dictionary` preference says.
 - `README.md`, following drupal.org's [README template](https://www.drupal.org/docs/develop/managing-a-drupalorg-theme-module-or-distribution-project/documenting-your-project/readmemd-template).
 - `AGENTS.md`, with the project's architecture and how to run its checks.
 

@@ -13,6 +13,12 @@ Run it on the host, where the user keeps their checkouts. Each host's searches, 
 
 For another host, follow the user's conventions for it, and the same steps.
 
+The user may have saved answers to some of these steps' questions in `~/.config/maintainer-skills/preferences.toml` (or under `$XDG_CONFIG_HOME`), a file other maintainer skills share, such as `setup-checkout`, which lists the keys in its `references/preferences.md`. The project has no remote yet, so only the user's own values apply. Read the file in step 1 if it exists, apply a value without asking and list it in the report, and ask as usual when a key is missing or `"ask"`. The keys these steps use:
+
+- `any.checkout.directory` (step 4): where to create the repository, such as `~/code/drupal-<name>`.
+- `any.agents.commit_agents_md` (step 5): commit `AGENTS.md`, or keep it untracked.
+- The host's keys for starting files, which its reference file names.
+
 
 ## Steps
 
