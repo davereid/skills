@@ -9,6 +9,11 @@ Takes a Drupal module that only exists locally and publishes it as a new drupal.
 
 Never push without asking first.
 
+The user may have saved answers in `~/.config/maintainer-skills/preferences.toml` (or under `$XDG_CONFIG_HOME`), a file other maintainer skills share. Values under `[projects."git.drupalcode.org/project/<name>"]` override the user's for this project. A value is applied without asking and listed in the report; a missing key or `"ask"` means ask as usual. The keys this skill uses:
+
+- `drupalorg.docs.mkdocs` (step 1, from `setup-docs`): when `false`, don't list missing `docs/` and `mkdocs.yml`.
+- `any.agents.commit_agents_md` (step 3, from `setup-checkout`): whether the first commit includes `AGENTS.md`.
+
 
 ## Steps
 
