@@ -88,6 +88,15 @@ These are prose-only: no script reads them. Compare `.gitlab-ci.yml` with them a
 | `github.dependencies.bot` | Which tool should update dependencies? Prose-only: compare as `best-practices.md` says. | `renovate`, `dependabot`, `none` |
 
 
+## Packages
+
+Prose-only: compare `.gitattributes` with it as `best-practices.md`'s Composer section says.
+
+| Key | Question | Options (recommended first) |
+|---|---|---|
+| `any.package.export_ignore` | Which paths should every release package leave out (`export-ignore`), when the project has them? Each project adds its own, such as large screenshots. | `["/.cspell-words.txt", "/.ddev", "/.github", "/.gitlab-ci.yml", "/docs/images", "/mkdocs.yml", "/phpcs.xml.dist", "/phpstan.neon", "/renovate.json"]`, or `[]` |
+
+
 ## Local setup
 
 Prose-only.

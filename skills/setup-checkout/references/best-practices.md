@@ -32,6 +32,7 @@ What `setup-checkout` compares a project against. Each item says what to check a
 - **Optional integrations are installable too.** Modules the code integrates with but doesn't require (e.g. in tests or a submodule) are in `require-dev`.
 - **Drush is available.** `require-dev` has `"drush/drush": "*"`, so `ddev drush` works.
 - **Packages stay sorted.** `config` has `"sort-packages": true`, so `composer require` adds packages in alphabetical order, and `require`, `require-dev`, `conflict` and `suggest` are sorted. Composer only sorts what it adds, so sort existing lists by hand when turning it on.
+- **Release packages leave out development files.** drupal.org and Packagist build packages with `git archive`, which skips paths marked `export-ignore`. A committed `.gitattributes` marks each path in `any.package.export_ignore` that the project has, plus its own large files nobody needs installed, such as screenshots. Keep the docs' Markdown when the README links to it. In a Drupal project, `composer.json` also has `extra.drupal-scaffold.file-mapping` set to `{"[project-root]/.gitattributes": false}`, so the scaffold doesn't replace the file with core's, and `.gitignore` doesn't list `/.gitattributes`. A committed `.gitattributes` that's a copy of core's (it starts with "Drupal git normalization") was committed by mistake: replace it. Check with `git archive HEAD | tar -t`.
 
 
 ## Tests
