@@ -2,7 +2,7 @@
 
 - Skills live in `skills/<name>/SKILL.md`; list each one in `README.md` and in the plugin's description in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
 - Keep each skill's `description` under 80 characters. Put details in the body.
-- Skills are shared: no personal paths, scripts or tools. Bundle scripts a skill needs in its `scripts/` directory.
+- Skills are shared: no personal paths, scripts or tools. Bundle scripts a skill needs in its `scripts/` directory. A script several skills share is copied into each: `scripts/prefs.py`, which reads the maintainer preferences, has its original in `setup-checkout`, with the self-check `test_prefs.py`, and the copies differ only in their header comment. Change them together, and compare them with `diff`.
 - Skills must work with any agent that reads `SKILL.md`, not only Claude Code: describe what to do rather than naming an agent's tools ("with the Edit tool"), and don't call an agent's CLI (`claude -p`) from scripts; the agent running the skill does the writing and judgment.
 - When a skill stops writing a file into a project, or renames one, add a step to it that starts "Older versions of this skill wrote `<file>`", saying what replaces the file and how to move its content over before deleting it (as `update-docs` does for `project.html` and `summary.html`). `setup-checkout` finds old files by that phrase, so keep it exact.
 - When adding, renaming or removing a file in `skills/pr-fix/`, update `extra.drupal-scaffold.file-mapping` in `composer.json` to match. Drupal sites get the skill through scaffold, which copies only the mapped files.
