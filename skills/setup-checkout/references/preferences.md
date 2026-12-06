@@ -75,7 +75,7 @@ These are prose-only: no script reads them. Compare `.gitlab-ci.yml` with them a
 | Key | Question | Options (recommended first) |
 |---|---|---|
 | `drupalorg.ci.test_other_versions` | Which other core and PHP versions should CI test? | `["previous_minor", "next_minor", "next_major", "max_php"]`, plus `previous_major` when `core_version_requirement` allows it. Each sets `OPT_IN_TEST_<NAME>: 1` and `_AUTORUN_<NAME>: 'all'`. |
-| `drupalorg.ci.cspell_dictionary` | Where should project words for spell checking go? | `.cspell-words.txt`, or inline in `_CSPELL_WORDS` (`""`). |
+| `drupalorg.ci.cspell_dictionary` | Where should project words for spell checking go? | `.cspell-project-words.txt`, the CI template's default, which needs no `_CSPELL_DICTIONARY`; or inline in `_CSPELL_WORDS` (`""`). |
 
 
 ## GitHub Actions and dependencies
@@ -94,7 +94,7 @@ Prose-only: compare `.gitattributes` with it as `best-practices.md`'s Composer s
 
 | Key | Question | Options (recommended first) |
 |---|---|---|
-| `any.package.export_ignore` | Which paths should every release package leave out (`export-ignore`), when the project has them? Each project adds its own, such as large screenshots. | `["/.cspell-words.txt", "/.ddev", "/.github", "/.gitlab-ci.yml", "/docs/images", "/mkdocs.yml", "/phpcs.xml.dist", "/phpstan.neon", "/renovate.json"]`, or `[]` |
+| `any.package.export_ignore` | Which paths should every release package leave out (`export-ignore`), when the project has them? Each project adds its own, such as large screenshots. | `["/.cspell-project-words.txt", "/.ddev", "/.deprecation-ignore.txt", "/.github", "/.gitlab-ci.yml", "/.travis.yml", "/.tugboat", "/docs/images", "/mkdocs.yml", "/phpcs.xml.dist", "/phpstan-baseline.neon", "/phpstan.neon", "/renovate.json"]`, or `[]`. Contributor docs such as `AGENTS.md` stay in. |
 
 
 ## Local setup
