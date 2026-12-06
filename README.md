@@ -22,6 +22,8 @@ Agent skills for working with pull requests and maintaining drupal.org projects,
 
 `create-release` needs the [drupalorg CLI](https://github.com/mglaman/drupalorg-cli). `update-docs` needs Python 3. `setup-checkout` needs [DDEV](https://ddev.com/) and Python 3.
 
+`setup-checkout` and `create-release` can follow your saved choices instead of asking, such as whether to turn on merge trains or check change records. They read them from `~/.config/maintainer-skills/preferences.toml`, which needs Python 3.11 or later, and a project can override them for itself. Each skill's `references/preferences.md` lists its keys.
+
 To move developer documentation into `docs/` and publish it with MkDocs and GitLab Pages, with generated API docs, use the `setup-docs` skill from [drupal-gitlab-api-docs](https://github.com/davereid/drupal-gitlab-api-docs): `npx skills add davereid/drupal-gitlab-api-docs`.
 
 
