@@ -8,6 +8,10 @@ directory, or the one given):
     url = "/node/1/layout"
     setup = "Claro as the default theme; layout_builder_form_actions on."
     sources = ["src/Hook/LayoutBuilderHooks.php"]
+    variants = { "dark" = "Dark mode." }
+
+Each variant is another image of the same screen, named with its suffix
+(index-layout-builder-form-actions-after-dark.png), with the same sources.
 
 A screenshot is out of date when a commit since its own last commit, or an
 uncommitted change, touches one of its sources (paths or git pathspecs).
@@ -51,12 +55,18 @@ def main():
         return 0
     with open(MANIFEST, 'rb') as f:
         manifest = tomllib.load(f)
-    found = 0
+    images = {}
     for name, entry in manifest.items():
+        images[name] = entry
+        stem, ext = os.path.splitext(name)
+        for suffix in entry.get('variants') or {}:
+            images[f'{stem}-{suffix}{ext}'] = entry
+    found = 0
+    for name, entry in images.items():
         if message := problem(name, entry):
             print(f'{name}: {message}')
             found += 1
-    listed = set(manifest)
+    listed = set(images)
     for name in sorted(os.listdir(IMAGES)):
         if name.endswith(('.png', '.jpg', '.gif', '.webp')) and name not in listed:
             print(f'{name}: not in {MANIFEST}')

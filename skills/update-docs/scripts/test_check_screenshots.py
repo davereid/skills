@@ -57,4 +57,19 @@ with tempfile.TemporaryDirectory() as root:
     code, out = check(root)
     assert code == 0, out
 
+    # A variant shares its entry's sources and is listed by its own name.
+    write(root, 'docs/images/screenshots.toml', '["form.png"]\nsources = ["src/Form.php"]\nvariants = { dark = "Dark mode." }\n')
+    code, out = check(root)
+    assert code == 1 and out.strip() == 'form-dark.png: missing', out
+
+    write(root, 'docs/images/form-dark.png', 'png')
+    run('git', 'add', '.', cwd=root)
+    run('git', 'commit', '-qm', 'Add the dark screenshot', cwd=root)
+    code, out = check(root)
+    assert code == 0 and out == '', out
+
+    write(root, 'src/Form.php', 'three')
+    code, out = check(root)
+    assert code == 1 and 'form.png: sources' in out and 'form-dark.png: sources' in out, out
+
 print('OK')

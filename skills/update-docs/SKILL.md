@@ -80,6 +80,7 @@ The introduction's first 200 characters show when browsing projects, unless the 
   url = "/node/1/layout"
   setup = "Claro as the default theme, layout_builder_form_actions on, a page with layout overrides."
   sources = ["src/Hook/LayoutBuilderHooks.php"]
+  variants = { "gin" = "Gin as the admin theme.", "gin-dark" = "Gin as the admin theme, in dark mode." }
   ```
-  `sources` are paths or git pathspecs, such as the form, template, CSS, JavaScript or hook that draws the screen. Exclude the file from the docs site with `exclude_docs: images/screenshots.toml` in `mkdocs.yml`.
+  `sources` are paths or git pathspecs, such as the form, template, CSS, JavaScript or hook that draws the screen. `variants` lists other images of the same screen, such as another theme or a theme's dark mode, each named with its suffix (`index-layout-builder-form-actions-after-gin-dark.png`) and saying how its setup differs: list a screen once with its variants, rather than repeating its `url` and `sources` for each one. Take a dark mode variant in every theme that has one. Exclude the file from the docs site with `exclude_docs: images/screenshots.toml` in `mkdocs.yml`.
 - **Keeping them current:** run `python3 <this skill's directory>/scripts/check_screenshots.py` from the project root. It lists images that are missing, not in the manifest, or older than a commit or uncommitted change to their sources, with the commits. Retake what it lists, from each entry's `url` and `setup`, or say why one still matches (a change to a comment, for example). Retake `project.png` when it no longer shows the main feature as it looks now. Run `scripts/test_check_screenshots.py` after changing the script.
