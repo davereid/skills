@@ -123,6 +123,7 @@ Commits the base has that the PR's branch doesn't: `gh api repos/<repo>/compare/
 - Close as duplicate: start the comment with `Duplicate of #<kept>`, which GitHub recognizes and shows on both issues, then close it with `--reason "not planned"`.
 - Link related issues: GitHub has no related-issue link: mention the other issue in the comment.
 - Edit a PR's description: `gh pr edit <n> -R <repo> --body-file <file>`, after all edits to the file have succeeded.
+- Re-request review: `gh api -X POST repos/<repo>/pulls/<n>/requested_reviewers -f 'reviewers[]=<login>'`, once per reviewer.
 - Retarget: `gh pr edit <n> -R <repo> --base <branch>`. Before retargeting, compare `gh api repos/<repo>/compare/<branch>...<headRefOid> -q .ahead_by` with the PR's commit count (`gh pr view <n> -R <repo> --json commits -q '.commits | length'`): when `ahead_by` is larger, the branch started from another branch.
 - Retitle a PR: `gh pr edit <n> -R <repo> --title "<title>"`. A title check workflow re-runs only if it triggers on `pull_request` `edited`. On PRs from forks, the new run may wait for approval (see "Pending workflow runs"). An edit to the description also triggers `edited` runs, so retitle before editing the description.
 - Update branch (the PR's **Update branch** button): `gh pr update-branch <n> -R <repo>` merges the base into the PR's branch on GitHub, with no force-push. Needs push access to the head branch. The new head can take a few seconds to show in `gh pr view`.
