@@ -22,9 +22,13 @@ The standard:
 - No `CODEOWNERS` at the root of the default or protected branches: only
   maintainers can merge, so the merge is the review. Code owner approval may
   stay on, since it does nothing without one.
+- A project with a `.gitlab-ci.yml` has a masked, unprotected `COMPOSER_AUTH`
+  CI/CD variable, so `composer` jobs don't share GitHub's anonymous rate limit.
+  Only the variable's settings are read, never its value.
 
 These are defaults: the user's preferences file overrides them (`prefs.py`,
-sections gitlab.project, gitlab.approvals, gitlab.schedule and gitlab.codeowners).
+sections gitlab.project, gitlab.approvals, gitlab.schedule, gitlab.codeowners
+and drupalorg.ci).
 """
 import json
 import subprocess
@@ -62,6 +66,10 @@ def standard(name):
         SCHEDULE=schedule,
         SCHEDULE_DAYS=days,
         CODEOWNERS=pref("codeowners", {"enabled": False}),
+        # The other drupalorg.ci keys are checked by hand, so they're listed only
+        # to keep section() from warning about them.
+        CI=section("drupalorg", "ci", {"composer_auth": True, "cspell_dictionary": None, "test_other_versions": None},
+                   project=f"{HOST}/project/{name}"),
     )
 
 
@@ -151,6 +159,19 @@ def check(p):
             yield f"CODEOWNERS at the root of {b}: remove it in a merge request"
         elif not found and std.CODEOWNERS["enabled"]:
             yield f"no CODEOWNERS at the root of {b}: add one in a merge request"
+
+    has_ci = glab(f"projects/{pid}/repository/files/.gitlab-ci.yml?ref={quote(branch, safe='')}", missing_ok=True) is not None
+    if std.CI["composer_auth"] and has_ci:
+        # Only the settings: never print or keep a variable's value.
+        variables = {v["key"]: v for v in glab(f"projects/{pid}/variables?per_page=100")}
+        auth = variables.get("COMPOSER_AUTH")
+        if auth is None:
+            yield f"no COMPOSER_AUTH variable for composer jobs' GitHub downloads: {url}/ci_cd"
+        else:
+            if not auth.get("masked"):
+                yield f"COMPOSER_AUTH isn't masked: {url}/ci_cd"
+            if auth.get("protected"):
+                yield f"COMPOSER_AUTH is protected, so merge request pipelines don't get it: {url}/ci_cd"
 
 
 def main():

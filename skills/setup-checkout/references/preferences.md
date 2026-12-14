@@ -70,7 +70,7 @@ Ask these together, since they depend on each other. Before saving, check the co
 
 ## drupal.org CI
 
-These are prose-only: no script reads them. Compare `.gitlab-ci.yml` with them as `best-practices.md`'s CI section says.
+`scripts/drupalorg-audit.py` checks `composer_auth`. The others are prose-only: no script reads them. Compare `.gitlab-ci.yml` with them as `best-practices.md`'s CI section says.
 
 | Key | Question | Options (recommended first) |
 |---|---|---|
