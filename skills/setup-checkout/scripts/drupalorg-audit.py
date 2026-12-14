@@ -22,7 +22,7 @@ The standard:
 - No `CODEOWNERS` at the root of the default or protected branches: only
   maintainers can merge, so the merge is the review. Code owner approval may
   stay on, since it does nothing without one.
-- A project with a `.gitlab-ci.yml` has a masked, unprotected `COMPOSER_AUTH`
+- A project with a `.gitlab-ci.yml` has a masked, hidden, unprotected `COMPOSER_AUTH`
   CI/CD variable, so `composer` jobs don't share GitHub's anonymous rate limit.
   Only the variable's settings are read, never its value.
 
@@ -168,8 +168,8 @@ def check(p):
         if auth is None:
             yield f"no COMPOSER_AUTH variable for composer jobs' GitHub downloads: {url}/ci_cd"
         else:
-            if not auth.get("masked"):
-                yield f"COMPOSER_AUTH isn't masked: {url}/ci_cd"
+            if not (auth.get("masked") and auth.get("hidden")):
+                yield f"COMPOSER_AUTH isn't masked and hidden, so its token can be read back: {url}/ci_cd"
             if auth.get("protected"):
                 yield f"COMPOSER_AUTH is protected, so merge request pipelines don't get it: {url}/ci_cd"
 
