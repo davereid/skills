@@ -39,6 +39,7 @@ If the draft exists, read its "Instructions for redrafting this post" section fi
 - Write in the first person for your own work ("I moved the jobs…") and name colleagues for theirs. Use "we" only for work the team did together. Don't invent opinions, feelings, or experiences for the author.
 - Link only what readers can open. Leave out links to private repositories, tickets, or dashboards, and their numbers: describe the work instead ("David's open PR reuses sessions"). Public upstream issues and pull requests keep their links.
 - Client names and details are fine only when the destination is internal and the organization's policies allow it. Keep secrets, credentials, and personal data out.
+- Make every sentence say something about the work. Leave out sentences that only point at the post itself or at work readers can't open, such as "see below", "here's what helped, with code", or "my PR has the changes in this post".
 - Keep it short enough to read in one sitting: a few sentences per section, examples only where they teach something, and bullets for any sentence that would list three or more items.
 - No em dashes, the Oxford comma, no corrective contrasts ("It's not X, it's Y"), no hype words, and no announcing a point before making it.
 - When the facts change, such as a fix that didn't hold or new results, update the draft and the brief rather than appending notes.
