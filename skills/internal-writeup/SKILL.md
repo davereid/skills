@@ -41,6 +41,7 @@ If the draft exists, read its "Instructions for redrafting this post" section fi
 - Client names and details are fine only when the destination is internal and the organization's policies allow it. Keep secrets, credentials, and personal data out.
 - Make every sentence say something about the work. Leave out sentences that only point at the post itself or at work readers can't open, such as "see below", "here's what helped, with code", or "my PR has the changes in this post".
 - Keep it short enough to read in one sitting: a few sentences per section, examples only where they teach something, and bullets for any sentence that would list three or more items.
+- Use inline code only for names a reader would type or search for, such as a setting, an environment variable, or a function. Write everything else in plain words: "the main branch", not `main`; "two jobs at a time", not `max-parallel: 2`.
 - No em dashes, the Oxford comma, no corrective contrasts ("It's not X, it's Y"), no hype words, and no announcing a point before making it.
 - When the facts change, such as a fix that didn't hold or new results, update the draft and the brief rather than appending notes.
 - Run the finished draft through a humanizer pass if one is available, keeping every fact, link, and disclosure.
