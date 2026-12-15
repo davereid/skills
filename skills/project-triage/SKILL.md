@@ -37,6 +37,7 @@ With `--mine`, it lists the user's own open PRs instead, with what each is waiti
 - Never close someone else's PR without a comment on the PR itself saying why, even when the issue's comment already explains it: closing without one reads as rude. A short note is enough, linking the issue comment for details. Show it with the issue's comment, as part of the same draft. Say whose work it was, and where it went if it's being replaced (another PR, or a commit that keeps their authorship).
 - Before summarizing or reviewing a PR, check whether its branch is behind its base or conflicts with it (the host's reference, "Out-of-date branch"), and show it first: "**Out of date:** N commits behind <base>" or "**Conflicts** with <base>". Offer **Update branch** with the review's actions, saying whether it merges or rebases and whose commits a rebase rewrites. In projects that only fast-forward (GitLab's `merge_method` `ff`), say an out-of-date PR can't merge until it's rebased.
 - Always show the change summary (step 6) before asking what to do with an A PR. No size threshold: small changes can change a PR's meaning, so don't skip or pre-select an option because a change looks small.
+- Ask each question in this skill (which items to handle, what to do with an item, whether to approve runs or post a draft) with the agent's interactive question prompt when it has one, not as options in the reply text. A prompt shows only a few options: list the ones that fit the item, and say the others can still be asked for.
 - Skip the user's own PRs and issues, and draft PRs, except with `--mine`.
 - Never approve a B PR: the user hasn't reviewed it. Offer a full review instead. For a PR that only changes docs, checking each of its claims against the repository counts as the review (see step 8).
 - Security: if an issue, PR, finding or upstream bug looks like a vulnerability, never draft public text with its details, here or upstream. Say so, check the affected project's published advisories, and point the user to its private reporting channel (from its `SECURITY.md`, or the host's reference, "Security"). A public reply may only ask the reporter to use that channel.
@@ -148,7 +149,7 @@ Keep it faster to read than the PR itself.
 
 ### 7. A PR: ask, then act
 
-Ask, with options by the user's last review (every case also offers **Show full diff**; don't pre-select):
+Ask, with options by the user's last review (every case also offers **Show full diff**; don't pre-select). Leave out options the summary gives no grounds for, and say which were left out: **Request changes** and **Keep requesting changes** when every earlier point is addressed, no new finding is open and the checks pass; **Approve** and **Re-approve** when an earlier point is still open or a required check fails.
 
 - Approved or dismissed: **Re-approve**, **Comment: will re-review**, **Withdraw approval** (request changes, or dismiss the user's own review), **Skip**.
 - Changes requested: **Approve** (changes addressed), **Keep requesting changes**, **Comment**, **Skip**.
