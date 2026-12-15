@@ -80,7 +80,7 @@ If 100 came back, say the limit was hit. Drop draft PRs and the user's own items
 
 For each PR, find the user's latest review (by submission time, author = `$ME`; any state: approved, changes requested, dismissed, commented). Its commit is the reviewed commit.
 
-- **A**: the user has a review and either the PR's head commit differs from the reviewed commit, or the user is in the requested reviewers again (re-requested). Always shown, whatever the profile says. Filters `--approved` (latest review approved, or dismissed after an approval) and `--changes-requested` apply here.
+- **A**: the user has a review, and the PR's head commit differs from the reviewed commit, the user is in the requested reviewers again (re-requested), or someone else replied in one of the user's review threads after their review. Always shown, whatever the profile says. Filters `--approved` (latest review approved, or dismissed after an approval) and `--changes-requested` apply here.
 - **B**: no review from the user, and one of:
   1. the user or one of their teams is a requested reviewer (always shown; add "outside your profile" if nothing in the profile matches);
   2. the repo is owned by the user (reason "your repo"), and no `exclude` rule matches;
