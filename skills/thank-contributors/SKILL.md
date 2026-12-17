@@ -30,6 +30,7 @@ Name the branch the fix was merged into, then:
 
 - **In a milestone:** link it: "is on track for [2.4.0](<milestone URL>)". If the milestone has a due date, add "planned for release around December 19", in your timezone. Never guess a date.
 - **In a release plan issue instead:** link that issue the same way.
+- **Deployed on merge instead of released** (a site whose default branch deploys, with no release tags): "is now live on <site URL>" once the deploy after the merge has passed, otherwise "and will go live with the next deploy".
 - **Otherwise:** "and will be included in the next release".
 
 ## 4. Draft
@@ -41,7 +42,7 @@ Write one or two sentences in a kind, encouraging maintainer voice, mentioning e
 - In projects with several maintainers, write the maintainers' next steps as "we".
 - Don't restate the change, hedge or add a summary.
 - Don't add AI attribution or a disclosure: the thanks is the maintainer's own.
-- Post once per merge: on the issue if there is one, otherwise on the PR or MR.
+- Post once per merge: on the issue it closes, if there is one, otherwise on the PR or MR. An issue it only relates to, which stays open, doesn't count.
 
 ## 5. Ask, then post
 
