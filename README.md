@@ -8,6 +8,7 @@ Claude Code skills for working with pull requests.
 
 ## Skills
 
+- [internal-writeup](skills/internal-writeup/SKILL.md): writes up research on a problem you ran into, and what you and your colleagues did about it, as a short post for an internal forum: the constraints, the changes with small examples, measured results, related work, and what's next. The draft starts with a brief so it can be updated as the work continues.
 - [pr-fix](skills/pr-fix/README.md): diagnoses and fixes failing pull requests in DDEV projects, from bots such as Renovate and Dependabot or your own, works through open review feedback, and pushes only after you approve.
 - [pr-triage](skills/pr-triage/README.md): lists the open PRs that need your attention, filtered by a profile of your skill set. It summarizes what changed since your last review, and offers to approve, comment or hand off to a full review. With `--mine`, it shows what your own PRs are waiting on.
 - [thank-contributors](skills/thank-contributors/SKILL.md): after a merge, drafts a short comment on the issue that thanks the people who worked on it and says where the fix went and when it ships, linking the release milestone. With no argument, it checks every merge since the last release. It posts only the comments you approve.
