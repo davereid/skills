@@ -151,6 +151,8 @@ Keep it faster to read than the PR itself.
 
 Ask, with options by the user's last review (every case also offers **Show full diff**; don't pre-select). Leave out options the summary gives no grounds for, and say which were left out: **Request changes** and **Keep requesting changes** when every earlier point is addressed, no new finding is open and the checks pass; **Approve** and **Re-approve** when an earlier point is still open or a required check fails.
 
+On a re-review, weigh each new finding against the cost of another round: in many projects a push dismisses approvals and restarts CI and review, which can add a day. When the user's earlier points are addressed and nothing new is a bug, a security problem or a regression, recommend approving, and post the new findings with the approval as non-blocking, saying they can wait: `**suggestion (non-blocking):** <point> Fine as a follow-up; no need to hold this PR for it.` Offer to file them as a follow-up issue or ticket too, so they aren't lost if the author merges without them. A first review raises every point at once, nits included, so later rounds have little new to add.
+
 - Approved or dismissed: **Re-approve**, **Comment: will re-review**, **Withdraw approval** (request changes, or dismiss the user's own review), **Skip**.
 - Changes requested: **Approve** (changes addressed), **Keep requesting changes**, **Comment**, **Skip**.
 - Commented: **Approve**, **Request changes**, **Comment**, **Skip**.
