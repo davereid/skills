@@ -406,7 +406,7 @@ For every selected PR, also offer **Review and simplify**: check out its branch 
 
 ### Your own issues (`--mine --issues`)
 
-Fetch the user's own open issues (by author, as the host's reference describes, plus any in the profile's `watch` list). List watched issues that are now fixed or closed under the table, and offer **Unwatch** to remove them from the profile file they're in (multi-select, with "none"). Of the open ones, keep those where someone else commented after the user's latest comment (or after the issue was opened, if the user hasn't commented). Count the others as "waiting on others". Show one table, most recently updated first: number, title, last updated, who replied and when. Ask which to handle now, then handle each as in step 9 (for **Comment and close**, e.g. because it's resolved).
+Fetch the user's own open issues (by author, as the host's reference describes, plus any in the watch list, see "Watch list"). List watched issues that are now fixed or closed under the table, and offer **Unwatch** to remove them from the file they're in (multi-select, with "none"). Of the open ones, keep those where someone else commented after the user's latest comment (or after the issue was opened, if the user hasn't commented). Count the others as "waiting on others". Show one table, most recently updated first: number, title, last updated, who replied and when. Ask which to handle now, then handle each as in step 9 (for **Comment and close**, e.g. because it's resolved).
 
 ### A release (`version` or `milestone`)
 
@@ -474,7 +474,7 @@ Show one table, removable first, then needs attention, closed, open and no issue
 
 - **Remove the patch:** edit the patch definition (and delete its local file), then reinstall the dependencies (`composer install`) to check the other patches still apply. Show the change first, and leave committing to the user.
 - **Update the patch** to the issue's latest MR diff or patch, saved in the repo when the project keeps patches there, then reinstall the dependencies as above.
-- **Watch:** add the issue to the `watch` list of a profile (see "Profile"), so `--mine --issues` shows it. Add it to this repo's `.claude/project-triage.md`, and also to the profile in the upstream project's own checkout if the user has one (ask for its path, since the skill never searches other directories), so that checkout shows which projects patch the issue. Mark both with a `# patched by <project>` comment, so it can be unwatched once no project patches it.
+- **Watch:** add the issue to this repo's watch list (see "Watch list"), so `--mine --issues` shows it, and also to the watch list in the upstream project's own checkout if the user has one (ask for its path, since the skill never searches other directories), so that checkout shows which projects patch the issue. Mark both with a `# patched by <project>` comment, so it can be unwatched once no project patches it.
 - **Review upstream** or **Comment upstream**, as in "Check upstream", e.g. to say the patch works for this project, with the versions.
 - **File upstream** for a patch with no issue, as in "Check upstream".
 - **Skip.**
@@ -520,3 +520,13 @@ inbox: ["~/notes/chat/open.md"]    # user file only: lists of things waiting on 
 `inbox` lists Markdown files that another tool or agent keeps up to date with things waiting on the user outside the code host, such as chat messages that need a reply; `~` and `*` wildcards are allowed. It's read from the user file only, never from a repo file, since a repository shouldn't choose which local files get read. `match` applies to PRs in repos the user doesn't own; in owned repos every PR and issue is listed unless `exclude` matches. The body describes the user's skill set in plain language (what they know well, and what they're less involved in). It is used for "judgment call" matches, and teammates can read it. See `profile.example.md` next to this file.
 
 If neither file exists, say so, ask the user 3–4 questions (areas they work on, paths or labels to include or exclude, whether to hide bot PRs), and offer to write a profile after showing it. To suggest paths, look at where they have reviewed or authored before. Don't write any profile file without the user's go-ahead.
+
+## Watch list
+
+`<repo root>/.claude/project-watchlist.md` lists issues and PRs the user follows but didn't file, so `--mine --issues` shows them with the user's own. It's a plain Markdown list with no front matter, one item per line, with a comment saying why it's watched:
+
+```markdown
+- https://www.drupal.org/project/drupal/issues/3453474 # Title of the issue (referenced in src/Foo.php)
+```
+
+Add or remove single lines and leave the rest of the file as it is. Create the file with its first item, and check Git ignores it, as for the repo's profile. A `watch` list in a profile's front matter, from older setups, is still read and combined with the file: offer to move it into the file.

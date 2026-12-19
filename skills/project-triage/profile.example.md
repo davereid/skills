@@ -12,8 +12,7 @@ exclude:
   authors: [renovate[bot], dependabot[bot]]
   labels: [dependencies]
 always_show_requested: true
-# With --mine --issues: issues you follow but didn't file, shown with your own.
-watch: ["https://www.drupal.org/project/drupal/issues/3453474"]
+# Issues you follow but didn't file go in .claude/project-watchlist.md (see "Watch list" in SKILL.md).
 # User file only: Markdown lists of things waiting on you elsewhere, kept by another tool.
 inbox: ["~/notes/chat/open.md"]
 ---
