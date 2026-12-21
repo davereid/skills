@@ -24,7 +24,7 @@ If the draft exists, read its "Instructions for redrafting this post" section fi
 
 ## 2. Outline, then draft
 
-1. "## Instructions for redrafting this post": the destination, the audience and what they care about, the voice, the sources and the commits or runs covered, and the rules below.
+1. "## Instructions for redrafting this post": the title, the destination, the audience and what they care about, the voice, the sources and the commits or runs covered, and the rules below.
 2. The draft, in sections like these, dropping any that have nothing to say:
    - **The problem and its constraints:** what was slow, broken, or expensive, and the limits you were working within, such as shared infrastructure, budgets, or someone else's policy.
    - **What changed:** one short subsection per change, each with a small code or config example taken from the real change, and why it helps.
@@ -33,6 +33,9 @@ If the draft exists, read its "Instructions for redrafting this post" section fi
    - **Related work:** a few short paragraphs grouped by the problem each piece of work tackles, saying who did what and what it changed, rather than a list of pull requests.
    - **What didn't work, and what's next.**
    - **A closing line** with advice a colleague could use on their own project.
+   - **Questions for readers:** two to four questions about their own projects that the post's conclusions depend on, such as whether they've hit the same problem, what they use instead, or what would make a proposal a bad fit. Ask what readers can answer from experience, not what the post should have researched.
+
+Put the title in the draft's first heading. Make it say what readers get or are asked to weigh in on, in plain words, not the topic alone: "ADR proposal: Menu Link (Field) for content menu links, and why drafts lock up menus", not "Menu links and revisions". When the post proposes something, start with what kind of proposal it is.
 
 ## 3. Rules
 
@@ -49,4 +52,4 @@ If the draft exists, read its "Instructions for redrafting this post" section fi
 
 ## 4. Report back
 
-Give the draft's path, the facts and figures to verify before posting (names, numbers, links, and anything marked unconfirmed), and any follow-up the draft promises, such as an upstream issue that doesn't exist yet.
+Give the draft's path, its title, the facts and figures to verify before posting (names, numbers, links, and anything marked unconfirmed), and any follow-up the draft promises, such as an upstream issue that doesn't exist yet.
