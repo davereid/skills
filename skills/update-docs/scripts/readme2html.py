@@ -126,10 +126,21 @@ ISSUES = re.compile(r'\]\(https://(www\.drupal\.org/project/issues/|git\.drupalc
 def render(lines):
     """Renders Markdown lines, without ## headings, to HTML lines."""
     out, i, in_list = [], 0, ''
+    # Whether an item of the current or next list was left out, and where the
+    # current list starts in out.
+    skipped, start = False, 0
     def close_list():
-        nonlocal in_list
+        nonlocal in_list, skipped
         if in_list:
-            out.append(f'</{in_list}>'); in_list = ''
+            items = out[start + 1:]
+            if skipped and len(items) == 1 and '\n' not in items[0] and start and out[start - 1].startswith('<p>'):
+                # A list after a paragraph, left with one item, reads better as
+                # a paragraph. Under a heading, such as Resources, it stays a list.
+                out[start:] = ['<p>' + items[0][len('  <li>'):-len('</li>')] + '</p>']
+            else:
+                out.append(f'</{in_list}>')
+            in_list = ''
+        skipped = False
     while i < len(lines):
         l = lines[i]
         if l.startswith('<!--'):
@@ -171,10 +182,12 @@ def render(lines):
             # The output is the project page, so leave out the link to it, and
             # to the issue queue, which the page's sidebar links.
             if l.startswith('- For a full description of the module') or ISSUES.search(l):
-                i += 1; continue
+                skipped = True; i += 1; continue
             tag = 'ul' if m.group(1) == '- ' else 'ol'
             if in_list != tag:
-                close_list(); out.append(f'<{tag}>'); in_list = tag
+                if in_list:
+                    close_list()
+                start = len(out); out.append(f'<{tag}>'); in_list = tag
             out.append('  <li>' + inline(l[m.end():]) + '</li>')
             i += 1; continue
         if l.strip() == '':
