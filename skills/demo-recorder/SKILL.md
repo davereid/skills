@@ -239,7 +239,7 @@ A recording you have not watched is not done. Reports of success are not evidenc
 
 ## Title screens and callouts
 
-`assets/demo-helpers.js` adds both. Inject it with `addInitScript` before the first `goto`, from the same place as the overlay (copied into the project in container mode). For a project's colors, run `await page.addInitScript(() => { window.__demoTheme = { background: '#553c9a', accent: '#f2b632' }; })` before it.
+`assets/demo-helpers.js` adds both. Inject it with `addInitScript` before the first `goto`, from the same place as the overlay (copied into the project in container mode). It uses purple, yellow and white; for a project's own colors, run `await page.addInitScript(() => { window.__demoTheme = { background: '#01070b', accent: '#f81e00', muted: '#aebec9' }; })` before it (`muted` is the subtitle's color). Check text contrast meets WCAG AAA: 4.5:1 for the step label and title, which are large text, and 7:1 for the subtitle and callout labels.
 
 **Title screens.** Save the section's title in `sessionStorage` before navigating, and it shows as the page loads, so the page never flashes before its title. Then fade it out:
 

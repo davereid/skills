@@ -15,16 +15,19 @@
  *   around rect, its border drawn inside the padding so it stays centered,
  *   with the label beside it when it fits and above it otherwise.
  *
- * Colors: set window.__demoTheme = { background, accent } in an earlier init
- * script to use a project's branding.
+ * Colors: purple, yellow and white by default. Set window.__demoTheme =
+ * { background, accent, muted } in an earlier init script for a project's
+ * branding; muted is the subtitle's color.
  */
 (() => {
   if (window.top !== window) return;
-  const theme = () => ({ background: '#1f2937', accent: '#f59e0b', ...(window.__demoTheme || {}) });
+  // Purple, yellow and white: the yellow step label is 4.6:1 on the purple,
+  // AAA for large text, and white text is 8.4:1.
+  const theme = () => ({ background: '#553c9a', accent: '#f2b632', muted: '#ffffff', ...(window.__demoTheme || {}) });
   const font = 'system-ui,-apple-system,"Segoe UI",sans-serif';
 
   window.__demoScreen = data => {
-    const { background, accent } = theme();
+    const { background, accent, muted } = theme();
     let el = document.getElementById('demo-title-screen');
     if (!el) {
       el = document.createElement('div');
@@ -42,7 +45,7 @@
     if (data.step) add(data.step, `font-size:30px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:${accent};margin-bottom:28px`);
     add(data.title, 'font-size:76px;font-weight:700;line-height:1.1;max-width:1400px');
     add('', `width:120px;height:8px;background:${accent};margin:40px 0`);
-    if (data.text) add(data.text, 'font-size:38px;line-height:1.4;max-width:1300px;opacity:.92');
+    if (data.text) add(data.text, `font-size:38px;line-height:1.4;max-width:1300px;color:${muted}`);
   };
 
   window.__demoScreenHide = () => {
@@ -82,14 +85,14 @@
     // An element that draws its own box, such as a button or a message, is
     // boxed whole.
     if (CONTROL.test(el.tagName) || hasBackground(cs)) return whole;
-    const rects = [];
+    const boxes = [];
     const visible = r => r.width > 0 && r.height > 0;
     const range = document.createRange();
     const walk = node => {
       if (node.nodeType === 3) {
         if (!node.textContent.trim()) return;
         range.selectNodeContents(node);
-        for (const r of range.getClientRects()) if (visible(r)) rects.push(r);
+        for (const r of range.getClientRects()) if (visible(r)) boxes.push(r);
         return;
       }
       if (node.nodeType !== 1) return;
@@ -98,26 +101,26 @@
       // Themes often hide real checkboxes and radios and draw their own in
       // the same place.
       if (node.tagName === 'INPUT' && /^(checkbox|radio)$/.test(node.type) && visible(r)) {
-        rects.push(r);
+        boxes.push(r);
         return;
       }
       if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return;
       if (!visible(r) && style.display !== 'contents') return;
       if (CONTROL.test(node.tagName)) {
-        rects.push(r);
+        boxes.push(r);
         return;
       }
-      if (hasBackground(style) || hasBorder(style)) rects.push(r);
+      if (hasBackground(style) || hasBorder(style)) boxes.push(r);
       for (const child of node.childNodes) walk(child);
     };
     for (const child of el.childNodes) walk(child);
-    if (!rects.length) return whole;
+    if (!boxes.length) return whole;
     // Not clipped to the element: themes can pull a radio or checkbox
     // outside its form item with a negative margin.
-    const x1 = Math.min(...rects.map(r => r.left));
-    const y1 = Math.min(...rects.map(r => r.top));
-    const x2 = Math.max(...rects.map(r => r.right));
-    const y2 = Math.max(...rects.map(r => r.bottom));
+    const x1 = Math.min(...boxes.map(r => r.left));
+    const y1 = Math.min(...boxes.map(r => r.top));
+    const x2 = Math.max(...boxes.map(r => r.right));
+    const y2 = Math.max(...boxes.map(r => r.bottom));
     return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
   };
 
