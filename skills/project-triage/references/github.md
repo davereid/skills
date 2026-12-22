@@ -104,6 +104,8 @@ Recently merged PRs, by anyone: the same `gh pr list` without `--author @me`. Re
 
 Commits the base has that the PR's branch doesn't: `gh api repos/<repo>/compare/<baseRefName>...<headRefOid> -q .behind_by` (for a fork PR, `<owner>:<headRefName>` in place of the SHA if the SHA isn't found). Conflicts: `gh pr view <n> -R <repo> --json mergeable` is `CONFLICTING`; `UNKNOWN` means GitHub hasn't worked it out yet (often a conflict), so say "may conflict".
 
+`gh pr view <n> -R <repo> --json mergeStateStatus` is `BEHIND` when a ruleset or branch protection requires the branch to be up to date: it can't merge until it's updated. Whether a push, including **Update branch**, dismisses approvals: `gh api repos/<repo>/rules/branches/<baseRefName> -q '.[] | select(.type == "pull_request") | .parameters.dismiss_stale_reviews_on_push'`. `reviewDecision` is empty when the rules require no approvals; read the approvals from `reviews` then.
+
 ## Actions
 
 - Approve: `gh pr review <n> -R <repo> --approve --body "<text>"`
