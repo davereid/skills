@@ -8,6 +8,7 @@ Claude Code skills for working with pull requests.
 
 ## Skills
 
+- [draft-security-advisory](skills/draft-security-advisory/SKILL.md): drafts each field of a drupal.org security advisory from a private security issue and its fix, with the risk score worked out and explained, for you to paste into the form.
 - [pr-fix](skills/pr-fix/README.md): diagnoses and fixes failing pull requests in DDEV projects, from bots such as Renovate and Dependabot or your own, works through open review feedback, and pushes only after you approve.
 - [pr-triage](skills/pr-triage/README.md): lists the open PRs that need your attention, filtered by a profile of your skill set. It summarizes what changed since your last review, and offers to approve, comment or hand off to a full review. With `--mine`, it shows what your own PRs are waiting on.
 - [thank-contributors](skills/thank-contributors/SKILL.md): after a merge, drafts a short comment on the issue that thanks the people who worked on it and says where the fix went and when it ships, linking the release milestone. With no argument, it checks every merge since the last release. It posts only the comments you approve.
