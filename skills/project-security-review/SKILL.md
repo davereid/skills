@@ -43,6 +43,9 @@ List the attackers, from least to most trusted. For a Drupal module, at least:
 Try at least these, and anything else the code suggests:
 
 - Access bypass on every route and on each entity: view, create, update, delete, the lists, Views, and JSON:API or REST when enabled.
+- Every other way out of the project's data (serializers, GraphQL, Views handlers, tokens, optional submodules): compare its access checks with the rendered page's.
+- Writes through JSON:API or REST as well as forms: whatever only the form enforces, such as text formats, allowed values, and allowed references.
+- JavaScript that puts stored values into the page (`innerHTML`), and stored arrays that reach a render array.
 - Privilege escalation through work that runs later as another user: role changes, publishing, workflow transitions.
 - Insecure direct object references: IDs, entity types, languages, and bundles in requests or stored fields.
 - Getting changes through that a safeguard should stop.
