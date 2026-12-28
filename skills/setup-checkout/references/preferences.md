@@ -76,6 +76,7 @@ Ask these together, since they depend on each other. Before saving, check the co
 |---|---|---|
 | `drupalorg.ci.test_other_versions` | Which other core and PHP versions should CI test? | `["previous_minor", "next_minor", "next_major", "max_php"]`, plus `previous_major` when `core_version_requirement` allows it. Each sets `OPT_IN_TEST_<NAME>: 1` and `_AUTORUN_<NAME>: 'all'`. |
 | `drupalorg.ci.composer_auth` | Give `composer` jobs a GitHub token, so they don't hit GitHub's anonymous rate limit? | `true`: a `COMPOSER_AUTH` CI/CD variable, as `best-practices.md`'s CI section describes. `false` |
+| `drupalorg.ci.composer_auth_token_env` | Which environment variable holds the GitHub token for `COMPOSER_AUTH`? Prose-only. | Its name, e.g. `COMPOSER_AUTH_GITHUB_TOKEN`, so the skill can give a command that copies the value without printing the token; or `""` to describe the value only. |
 | `drupalorg.ci.cspell_dictionary` | Where should project words for spell checking go? | `.cspell-project-words.txt`, the CI template's default, which needs no `_CSPELL_DICTIONARY`; or inline in `_CSPELL_WORDS` (`""`). |
 
 

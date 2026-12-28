@@ -28,6 +28,7 @@ What `setup-checkout` compares a project against. Each item says what to check a
   - Key `COMPOSER_AUTH`, value `{"github-oauth":{"github.com":"<token>"}}` with no spaces: GitLab won't save a masked value with spaces.
   - A classic GitHub token with no scopes, which can only read public data. Organizations such as Lullabot block fine-grained tokens, even for their public repositories, and core's dev dependencies come from Lullabot's (2026-12-14: Helper's `composer (next major)` failed on `lullabot/php-webdriver`).
   - Masked and hidden, so the token can't be read back from the settings page or the API. Check the JSON before saving: a typo can only be fixed by replacing the value. Not Protected, so merge request pipelines get it.
+  - When `drupalorg.ci.composer_auth_token_env` names the environment variable holding the token, give the maintainer a command that builds the value from it and copies it to the clipboard without printing it: `python3 -c 'import os,json; print(json.dumps({"github-oauth":{"github.com":os.environ["<variable>"]}},separators=(",",":")),end="")' | pbcopy` on macOS, with `wl-copy` or `xclip -selection clipboard` in place of `pbcopy` on Linux. `separators` leaves out the spaces, and `end=""` the trailing newline.
 
   It only reaches pipelines that run in the project, such as a maintainer's pushes to an issue fork's merge request, not pipelines in a contributor's issue fork ([gitlab_templates #3572473](https://git.drupalcode.org/project/gitlab_templates/-/work_items/3572473)).
 
