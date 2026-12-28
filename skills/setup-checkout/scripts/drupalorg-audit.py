@@ -30,6 +30,7 @@ These are defaults: the user's preferences file overrides them (`prefs.py`,
 sections gitlab.project, gitlab.approvals, gitlab.schedule, gitlab.codeowners
 and drupalorg.ci).
 """
+import fnmatch
 import json
 import subprocess
 import sys
@@ -68,7 +69,7 @@ def standard(name):
         CODEOWNERS=pref("codeowners", {"enabled": False}),
         # The other drupalorg.ci keys are checked by hand, so they're listed only
         # to keep section() from warning about them.
-        CI=section("drupalorg", "ci", {"composer_auth": True, "cspell_dictionary": None, "test_other_versions": None},
+        CI=section("drupalorg", "ci", {"composer_auth": True, "composer_auth_token_env": None, "cspell_dictionary": None, "test_other_versions": None},
                    project=f"{HOST}/project/{name}"),
     )
 
@@ -150,7 +151,8 @@ def check(p):
         elif scheduled[b].split()[4] not in std.SCHEDULE_DAYS:
             yield f"{b}'s schedule '{scheduled[b]}' isn't in the weekly window, suggest '{cron(std, name, b)}': {schedules_url}"
 
-    if branch not in protected:
+    # GitLab protects branches through wildcard rules too, such as `*.x`.
+    if not any(fnmatch.fnmatchcase(branch, rule) for rule in protected):
         yield f"default branch {branch} isn't protected: {url}/repository"
     # Code owner approval does nothing on a branch without CODEOWNERS.
     for b in sorted({branch} | {n for n in protected if "*" not in n}):
